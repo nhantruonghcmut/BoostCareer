@@ -179,3 +179,55 @@
   font-size: 0.75rem;
   font-weight: 500;
 }
+
+.boost-nav {
+  background: #fff;
+  border-bottom: 1px solid #e4eaf1;
+  color: #15253c;
+  font-family: "Be Vietnam Pro", system-ui, sans-serif;
+}
+.boost-nav .boost-nav-inner {
+  width: min(100% - 64px, 1248px);
+  margin-inline: auto;
+  padding-inline: 0;
+  min-height: 54px;
+}
+.boost-nav .boost-brand {
+  color: #15253c;
+  font-weight: 800;
+  letter-spacing: -.045em;
+  font-size: 1.1rem;
+}
+.boost-nav .nav-link,
+.boost-nav .boost-nav-login {
+  color: #34465a;
+  font-weight: 600;
+  font-size: .88rem;
+}
+.boost-nav .nav-link:hover,
+.boost-nav .boost-nav-login:hover {
+  color: #172e51;
+  text-decoration: underline;
+}
+.boost-nav .boost-nav-login { text-decoration: none; }
+.boost-nav .boost-nav-register {
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+  padding-inline: 16px;
+  border-radius: 9px;
+  background: #152c46;
+  color: #fff;
+  font-size: .88rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+.boost-nav .boost-nav-register:hover { background: #284b79; }
+.boost-nav a:focus-visible,
+.boost-nav button:focus-visible {
+  outline: 3px solid #4c77c5;
+  outline-offset: 3px;
+}
+@media (max-width: 740px) {
+  .boost-nav .boost-nav-inner { width: calc(100% - 32px); }
+}

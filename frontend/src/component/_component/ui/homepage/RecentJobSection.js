@@ -1,9 +1,8 @@
 import { NavLink } from "react-router-dom";
 import JobCard from "../JobCard.js";
-import "./MainCategorySection.css";
 import { useAddJobSavingMutation,useDeleteJobSavingMutation } from "../../../../redux_toolkit/jobseekerApi.js";
 import {toast} from "react-toastify";
-const RecentJobSection = ({ job }) => {
+const RecentJobSection = ({ job, isLoading, isError, onRetry }) => {
   const [addJobSaving] = useAddJobSavingMutation();
   const [deleteJobSaving] = useDeleteJobSavingMutation();
   const handleSaveJob = async (jobId) => {
@@ -34,31 +33,27 @@ const RecentJobSection = ({ job }) => {
 
 
   return (
-    <div className="container my-5">
-      <div className="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center">
-        <div>
-          <h3 className="fw-bold mb-2">Việc làm tốt nhất vừa cập nhật</h3>
-          <p className="text-muted mb-0">
-            {/* At eu lobortis pretium tincidunt amet lacus ut aenean aliquet... */}
-            Bấm vào xem thêm để khám phá tất cả tin tuyển dụng 
-          </p>
-        </div>
-        <div className="mt-3 mt-md-0">
-          <NavLink
-            to="/post"
-            className="text-success text-decoration-underline fw-semibold"
-          >
-            Xem thêm
-          </NavLink>
-        </div>
+    <section className="career-section" aria-labelledby="career-recent">
+      <div className="career-section-heading">
+        <h2 id="career-recent">Việc làm mới</h2>
+        <NavLink to="/post" className="career-text-link">
+          Đến trang tìm việc <i className="bi bi-arrow-right" aria-hidden="true" />
+        </NavLink>
       </div>
-
-      <div>
-        {job?.map((item, index) => {
-          return <JobCard key={index} job={item} handleSaveJob = {handleSaveJob} handleRemoveSaveJob = {handleRemoveSaveJob}/>;
-        })}
-      </div>
-    </div>
+      {isLoading && <p className="career-empty" role="status">Đang tải việc làm…</p>}
+      {isError && (
+        <div className="career-empty" role="status">
+          Chưa tải được danh sách việc làm.{" "}
+          <button type="button" className="career-text-link" onClick={onRetry}>Thử lại</button>
+        </div>
+      )}
+      {!isLoading && !isError && job.length === 0 && (
+        <p className="career-empty">Chưa có tin mới. Bạn có thể <NavLink to="/list-company">khám phá công ty</NavLink> trong lúc chờ.</p>
+      )}
+      {job.map((item) => (
+        <JobCard key={item.job_id} job={item} handleSaveJob={handleSaveJob} handleRemoveSaveJob={handleRemoveSaveJob} />
+      ))}
+    </section>
   );
 };
 

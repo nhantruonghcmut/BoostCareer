@@ -1,217 +1,41 @@
-import React, { useState } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
-import { toast } from "react-toastify";
-import { useDispatch, useSelector } from "react-redux";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 
-const HeroSection = ({ generalInfo }) => {
+export default function HeroSection() {
   const navigate = useNavigate();
-  const { leadingcompany, job_count, company_count, jobseeker_count } =
-    generalInfo || {
-      leadingcompany: [],
-      job_count: 0,
-      company_count: 0,
-      jobseeker_count: 0,
-    };
+  const [query, setQuery] = useState("");
 
-  const { user } = useSelector((state) => state.auth);
+  function search(event) {
+    event.preventDefault();
+    const title = query.trim();
+    navigate(title ? `/post?${new URLSearchParams({ title })}` : "/post");
+  }
 
-  const [searchInput, setSearchInput] = useState("");
-  const [inputError, setInputError] = useState("");
-  // Hàm xử lý khi thay đổi input
-  const handleInputChange = (e) => {
-    setSearchInput(e.target.value);
-    // Xóa thông báo lỗi khi người dùng bắt đầu nhập
-    if (e.target.value.trim() !== "") {
-      setInputError("");
-    }
-  };
-
-  // Hàm xử lý khi click nút tìm kiếm
-  const handleSearch = () => {
-    // Kiểm tra nếu input rỗng
-    if (searchInput.trim() === "") {
-      setInputError("Vui lòng nhập từ khóa tìm kiếm");
-      return;
-    }
-    // Chuyển hướng đến trang /post với param title
-    navigate(`/post?title=${encodeURIComponent(searchInput.trim())}`);
-  };
-
-  // Hàm xử lý khi nhấn Enter trong input
-  const handleKeyDown = (e) => {
-    if (e.key === "Enter") {
-      handleSearch();
-    }
-  };
   return (
-    <div
-      className="text-white text-center py-5"
-      style={{
-        // background:
-        //   "linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)), url('/img/hero-bg.jpg') no-repeat center center",
-        backgroundSize: "cover",
-        minHeight: "100vh",
-        display: "flex",
-        flexDirection: "column",
-        justifyContent: "center",
-        opacity: "0.8",
-        // background: "#614c4c",
-        background:
-          "radial-gradient(circle, rgba(97, 76, 76, 1) 0%, rgba(9, 9, 121, 1) 38%, rgba(1, 11, 13, 1) 89%)",
-      }}
-    >
-      {/* Heading */}
-      <div className="container">
-        <h1 className="display-4 fw-bold mb-3">
-          Tìm Công Việc Mơ Ước Của Bạn Ngay Hôm Nay!
-        </h1>
-        <p className="lead text-white-50 mb-4">
-          Gắn kết đam mê với cơ hội – Cùng bạn vươn tới đỉnh cao sự nghiệp
-        </p>
-
-        <div className="d-flex justify-content-center">
-          {/* Search Bar */}
-          <div
-            className="bg-white rounded shadow d-flex flex-nowrap align-items-stretch justify-content-between mb-5 w-100"
-            style={{ maxWidth: "900px", overflowX: "auto" }}
-          >
-            {/* Input (mobile & desktop cùng lúc, chỉ 1 cái cần thiết thôi) */}
-            {/*      Input với validation  - VANNHAN_04_24 */}
-            <input
-              type="text"
-              className="form-control border-0 rounded-0 rounded-start"
-              placeholder={
-                inputError
-                  ? inputError
-                  : "Tìm kiếm công việc cho sự nghiệp của bạn"
-              }
-              style={{ maxWidth: "80%", flexShrink: 1, minWidth: 0 }}
-              value={searchInput}
-              onChange={handleInputChange}
-              onKeyDown={handleKeyDown}
-            />
-            {inputError && (
-              <div className="invalid-feedback text-start position-absolute">
-                {inputError}
-              </div>
-            )}
-
-            {/* Location */}
-            {/* tạm thời tắt search location - VANNHAN_04_24 */}
-            {/* <select
-              className="form-select border-0 rounded-0 d-none d-md-block"
-              style={{ maxWidth: "200px", flexShrink: 1, minWidth: 0 }}
-            >
-              <option>Select Location</option>
-            </select> */}
-
-            {/* Category */}
-            {/* tạm thời tắt search Category - VANNHAN_04_24 */}
-            {/* <select
-              className="form-select border-0 rounded-0 d-none d-md-block"
-              style={{ maxWidth: "200px", flexShrink: 1, minWidth: 0 }}
-            >
-              <option>Select Category</option>
-            </select> */}
-
-            {/* Button lớn */}
-            <button
-              className="btn btn-success rounded-0 rounded-end px-4 d-none d-md-flex align-items-center"
-              onClick={handleSearch}
-            >
-              <i className="bi bi-search me-2"></i> Tìm kiếm
-            </button>
-
-            {/* Button nhỏ */}
-            <button
-              className="btn btn-success d-flex d-md-none align-items-center px-3"
-              onClick={handleSearch}
-            >
-              <i className="bi bi-search"></i>
-            </button>
-          </div>
-        </div>
-
-        {/* Stats Section */}
-        <div className="row justify-content-center text-white-50">
-          <div className="col-6 col-md-3 mb-4">
-            <div className="d-flex flex-column align-items-center">
-              <NavLink
-                to="/post"
-                className="text-decoration-none text-white-50"
-              >
-                <div className="bg-success rounded p-3 mb-2">
-                  <i className="bi bi-briefcase-fill fs-4 text-white"></i>
-                </div>
-                <h5 className="text-white mb-0">{job_count}</h5>
-                <small>Công việc</small>
-              </NavLink>
-            </div>
-          </div>
-          <div className="col-6 col-md-3 mb-4">
-            {user?.role !== 2 ? (
-              <div className="d-flex flex-column align-items-center">
-                <div
-                  onClick={() => {
-                    toast.error("Bạn cần đăng nhập Nhà tuyển dụng!");
-                  }}
-                >
-                  <div className="bg-success rounded p-3 mb-2">
-                    <i className="bi bi-people-fill fs-4 text-white"></i>
-                  </div>
-                  <h5 className="text-white mb-0">{jobseeker_count}</h5>
-                  <small>Ứng viên</small>
-                </div>
-              </div>
-            ) : (
-              <div className="d-flex flex-column align-items-center">
-                <NavLink
-                  to="/candidates"
-                  className="text-decoration-none text-white-50"
-                >
-                  <div className="bg-success rounded p-3 mb-2">
-                    <i className="bi bi-people-fill fs-4 text-white"></i>
-                  </div>
-                  <h5 className="text-white mb-0">{jobseeker_count}</h5>
-                  <small>Ứng viên</small>
-                </NavLink>
-              </div>
-            )}
-          </div>
-          <div className="col-6 col-md-3 mb-4">
-            <div className="d-flex flex-column align-items-center">
-              <NavLink
-                to="/list-company"
-                className="text-decoration-none text-white-50"
-              >
-                <div className="bg-success rounded p-3 mb-2">
-                  <i className="bi bi-buildings-fill fs-4 text-white"></i>
-                </div>
-                <h5 className="text-white mb-0">{company_count}</h5>
-                <small>Công ty</small>
-              </NavLink>
-            </div>
-          </div>
-        </div>
-
-        {/* leadingcompanys section */}
-        <div className="d-flex flex-wrap justify-content-center gap-5 mt-4">
-          {leadingcompany?.map((item, index) => {
-            return (
-              <NavLink to={`/company-detail/${item.company_id}`} key={index}>
-                <img
-                  src={item.logo}
-                  alt="Slack"
-                  height="40"
-                  className="custom-hover-2"
-                />
-              </NavLink>
-            );
-          })}
+    <section className="career-hero" aria-labelledby="career-hero-title">
+      <div className="career-hero-copy">
+        <h1 id="career-hero-title">Tìm việc hợp với bạn.</h1>
+        <p>Khám phá việc làm theo thế mạnh của bạn và dùng AI để đối chiếu hồ sơ với yêu cầu tuyển dụng.</p>
+        <form className="career-search" role="search" aria-label="Tìm việc làm" onSubmit={search}>
+          <label className="visually-hidden" htmlFor="career-query">Tên công việc</label>
+          <i className="bi bi-search career-search-icon" aria-hidden="true" />
+          <input
+            id="career-query"
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Tên công việc"
+          />
+          <button type="submit">Tìm việc</button>
+        </form>
+        <div className="career-hero-links">
+          <Link to="/post"><i className="bi bi-briefcase" aria-hidden="true" /> Tất cả việc làm</Link>
+          <Link to="/list-company"><i className="bi bi-buildings" aria-hidden="true" /> Khám phá công ty</Link>
         </div>
       </div>
-    </div>
+      <div className="career-hero-image">
+        <img src="/img/homepage/career-portrait.webp" width="900" height="1125" alt="" fetchpriority="high" />
+      </div>
+    </section>
   );
-};
-
-export default HeroSection;
+}

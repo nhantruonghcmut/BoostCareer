@@ -1,68 +1,61 @@
-import{ useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { useDispatch, useSelector } from "react-redux";
-import {
-  useGetLatestWorkQuery,
-  useGetGeneralInfoQuery
-} from "../../redux_toolkit/guestApi.js";
-import { useGetJobsavingQuery} from "../../redux_toolkit/jobseekerApi.js";
-// import { useGetTimeQuery } from "../../redux_toolkit/CategoryApi.js";
+import { useEffect, useMemo } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useSelector } from "react-redux";
+import { useGetLatestWorkQuery, useGetGeneralInfoQuery } from "../../redux_toolkit/guestApi.js";
+import { useGetJobsavingQuery } from "../../redux_toolkit/jobseekerApi.js";
+import HeroSection from "../_component/ui/homepage/CarouselSection.js";
+import RecentJobSection from "../_component/ui/homepage/RecentJobSection.js";
+import MainCategorySection from "../_component/ui/homepage/MainCategorySection.js";
+import BeOurEmployer from "../_component/ui/homepage/BeOurEmployer.js";
+import FounderSection from "../_component/ui/homepage/OurFounder.js";
+import "./HomePage.css";
 
-import HeroSection from "../../component/_component/ui/homepage/CarouselSection.js";
-import RecentJobSection from "../../component/_component/ui/homepage/RecentJobSection.js";
-import MainCategorySection from "../../component/_component/ui/homepage/MainCategorySection.js";
-import BeOurEmployer from "../../component/_component/ui/homepage/BeOurEmployer.js";
-import FounderSection from "../../component/_component/ui/homepage/OurFounder.js";
+const emptyJobs = [];
 
 export default function HomePage() {
-  const dispatch = useDispatch();
   const navigate = useNavigate();
-
   const { isLogin, user } = useSelector((state) => state.auth);
-  const {data: generalInfo} = useGetGeneralInfoQuery();
-  const { data: latestWorkResponse, isLoading, isError, error } = useGetLatestWorkQuery({paging_size:8});
-  const JobCountByIndustry = generalInfo?.JobCountByIndustry || [] ;
-  const {data: listsaving} = useGetJobsavingQuery(user?.id, {skip: !user || user?.role !== 3});   // const leadingCompany = generalInfo?.leadingcompany || [];
-  const latestWork = latestWorkResponse?.jobs || [];
-  const [processedJobs, setProcessedJobs] = useState([]);
+  const isEmployer = isLogin && user?.role === 2;
+  const { data: generalInfo } = useGetGeneralInfoQuery();
+  const { data: latestWorkResponse, isLoading, isError, refetch } = useGetLatestWorkQuery({ paging_size: 8 });
+  const { data: savedJobs } = useGetJobsavingQuery(user?.id, { skip: !isLogin || user?.role !== 3 });
+  const latestJobs = latestWorkResponse?.jobs ?? emptyJobs;
+  const jobs = useMemo(() => {
+    const savedIds = new Set(savedJobs?.map((job) => job.job_id));
+    return latestJobs.map((job) => ({ ...job, is_saved: savedIds.has(job.job_id) }));
+  }, [latestJobs, savedJobs]);
 
   useEffect(() => {
-    if (latestWork && latestWork.length > 0) {
-      const listsavingids = listsaving?.map((item) => item.job_id) || [];
-      
-      // Tạo mảng mới với thuộc tính is_saved
-      const updatedJobs = latestWork.map((item) => ({
-        ...item,  // Sao chép tất cả thuộc tính hiện có
-        is_saved: listsavingids.includes(item.job_id)
-      }));
-      
-      setProcessedJobs(updatedJobs);
-    }
-  }, [latestWork, listsaving]);
-
-  useEffect(() => {
-    if (isLogin && user?.role === 2) {
-      navigate("/employer/overview");
-    }
-  }, [dispatch]);
-
-
-  if (isLoading) {
-    return <div className="text-center py-4">Đang tải dữ liệu...</div>;
-  }
-
-  if (isError) {
-    console.error("Error fetching latest jobs:", error);
-    return <div className="text-center py-4">Không thể tải dữ liệu. Vui lòng thử lại sau.</div>;
-  }
+    if (isEmployer) navigate("/employer/overview");
+  }, [isEmployer, navigate]);
 
   return (
-    <>
-      <HeroSection generalInfo={generalInfo} />
-      <RecentJobSection job={processedJobs} />
-      <MainCategorySection JobCountByIndustry= {JobCountByIndustry} />
-      <BeOurEmployer />
-      <FounderSection />
-    </>
+    <main className="career-home">
+      <div className="career-wrap">
+        <HeroSection />
+        <MainCategorySection categories={generalInfo?.JobCountByIndustry} />
+        <RecentJobSection job={jobs} isLoading={isLoading} isError={isError} onRetry={refetch} />
+        {generalInfo?.leadingcompany?.length > 0 && (
+          <section className="career-section" aria-labelledby="career-companies">
+            <div className="career-section-heading">
+              <h2 id="career-companies">Công ty nổi bật</h2>
+              <Link className="career-text-link" to="/list-company">Xem tất cả công ty</Link>
+            </div>
+            <ul className="career-company-list">
+              {generalInfo.leadingcompany.map((company) => (
+                <li key={company.company_id}>
+                  <Link to={`/company-detail/${company.company_id}`}>
+                    {company.logo && <img src={company.logo} alt="" loading="lazy" />}
+                    {company.company_name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        <BeOurEmployer />
+        <FounderSection />
+      </div>
+    </main>
   );
 }

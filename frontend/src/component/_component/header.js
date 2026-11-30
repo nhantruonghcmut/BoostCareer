@@ -47,20 +47,20 @@ const Header = () => {
   return (
     <>
       {/* Navbar fixed top */}
-      <nav className="navbar navbar-expand-lg bg-white border-bottom px-3 py-2 shadow-sm sticky-top">
-        <div className="container-fluid ">
+      <nav className="navbar navbar-expand-lg boost-nav sticky-top">
+        <div className="container-fluid boost-nav-inner">
           {/* Logo */}
           <NavLink
-            className="text-decoration-none ms-lg-4 d-flex align-items-center"
+            className="boost-brand text-decoration-none d-flex align-items-center"
             to="/"
           >
             <img
               src="/img/logo/logo.jpg"
-              alt="logo"
+              alt=""
               style={{ height: 40, width: 40 }}
             />
-            <span className=" ms-2 text-primary fw-bold me-4">
-              Boost Career
+            <span className="ms-2 me-4">
+              BoostCareer
             </span>
           </NavLink>
 
@@ -71,6 +71,7 @@ const Header = () => {
             data-bs-toggle="offcanvas"
             data-bs-target="#mobileMenu"
             aria-controls="mobileMenu"
+            aria-label="Mở menu"
           >
             <i className="bi bi-list fs-3"></i>
           </button>
@@ -236,17 +237,9 @@ const Header = () => {
                   </>
                 ) : (
                   <>
-                    <div className="d-flex align-items-center">
-                      <span className="me-2">
-                        <NavLink className="dropdown-item" to="/login">
-                          Đăng nhập
-                        </NavLink>
-                      </span>
-                      <button className="btn btn-primary">
-                        <NavLink className="dropdown-item" to="/register">
-                          Đăng ký
-                        </NavLink>
-                      </button>
+                    <div className="d-flex align-items-center gap-3">
+                      <NavLink className="boost-nav-login" to="/login">Đăng nhập</NavLink>
+                      <NavLink className="boost-nav-register" to="/register">Đăng ký</NavLink>
                     </div>
                   </>
                 )}
