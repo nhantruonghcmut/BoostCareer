@@ -1,8 +1,8 @@
-import { createApi } from '@reduxjs/toolkit/query/react';
-import { baseQuery } from './baseQueryWithAuth';
+import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
+import domain from '../config/domain';
 export const categoryApi = createApi({
   reducerPath: 'categoryApi',
-  baseQuery,
+  baseQuery: fetchBaseQuery({ baseUrl: domain }),
   endpoints: (builder) => ({
     getIndustries: builder.query({
         query: () => '/api/category/category-industry',
