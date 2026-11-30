@@ -22,7 +22,7 @@ The historical roadmap and handoff were checked against the clean `automation/bo
 
 - [x] Establish a service-free baseline for backend upload and frontend tests and build. Identify baseline warnings and gaps.
 - [x] Separate employer and jobseeker controllers by domain, preserving route import surfaces and handler behavior. Compare exports, route wiring and representative responses with mock-backed checks.
-- [ ] Refactor public guest queries and AI controllers around their current domains. Verify list/detail payloads, pagination, AI fallback and error behavior using fixtures.
+- [x] Refactor public guest queries and AI controllers around their current domains. Verify list/detail payloads, pagination, AI fallback and error behavior using fixtures.
 - [ ] Extract jobseeker profile and CV form sections and employer company profile sections. Verify tab state, loading and mutation flows, including errors and cancellation.
 - [ ] Extract public job search and detail concerns. Verify filters, pagination, transitions and responsive behavior. Review database round trips using representative fixtures and change only measured, compatible operations.
 - [ ] Run backend and frontend suites, production build with a local API URL, and local regression checks for public, authenticated, cross-role and stored CV workflows. Record unresolved gaps before changing phase.
@@ -83,3 +83,32 @@ Assign employer controllers to one agent, jobseeker controllers to a second and 
 - After the jobseeker agent corrected three in-progress extraction boundaries, `node --check` passed for all backend source files. Backend `npm test` passed 14/14. The new tests cover missing credentials, cross-role denial in both directions, owner-scoped job rows, and preservation of encrypted and legacy stored CV references.
 - Frontend `CI=true REACT_APP_API_URL=http://127.0.0.1:4000 npm test -- --watchAll=false --runInBand --silent` passed 9/9. The prior build covers the same frontend source. No lockfiles changed.
 - The active route checks use one read per successful fixture and do not exercise live MySQL, storage or AI. Next work is the guest query and AI controller slice.
+
+## 2026-11-30 · Phase 1 · Public queries and AI controller boundaries
+
+### Planning pass 1
+
+At checkpoint `2fd53ef`, `guestModels.js` still combines eight public queries for jobs, companies and marketplace summaries. Split by domain with the existing imports preserved through the facade. `aiControllers.js` still mixes HTTP handling with candidate and job text formatting and cache decoding. Extract the pure text formatters and cache representation helpers while retaining the existing provider selection and retry, prompts, cache writes and response contracts. Review the documented AI cache behavior and provider service before implementation. There are 14 backend tests with no guest or AI coverage. Existing Phase 2 audit candidates now also include logging of the jobseeker password-change body and CV deletion's legacy storage reference fallback.
+
+### Planning pass 2
+
+Assign guest query extraction and guest fixture tests to one agent, AI extraction and AI fixtures to a second, and cross-module contract review to a third agent with read-only ownership. Keep guest SQL text, bind order, public routes and data mappings unchanged. Preserve cache normalization of database dates and JSON values, input text passed to the provider and the existing endpoint error responses. Acceptance requires identical guest query expressions and route wiring, synthetic fixture tests for guest list/detail and AI cache and error behavior, and the complete local backend suite. Any provider fallback check must intercept the provider call with local fixtures. No changes to dependencies or infrastructure are part of this slice.
+
+The guest review identified distinct existing response envelopes across search, related jobs, company listings and company detail. Preserve each envelope and its empty-result behavior. Add public job sort allowlisting and title-plus-skill bind order to the Phase 2 bug audit. The checked-in tree has no separate AI cache design document, so the current controller, model, provider service and baseline history are the contract sources.
+
+### Checkpoint
+
+- Guest agent split the eight public queries into four modules behind the existing model facade. Guest route fixtures cover job pagination and binds, empty company results, job detail and its view-update transaction, and the missing-ID response.
+- AI agent extracted cache and text-format modules, keeping the HTTP handlers and original exports. Seven AI fixtures cover cache hits, stale/incomplete cache writes, candidate and job text sent to Gemini, a synthetic retry, and validation and provider errors. The review confirmed Gemini retries the same provider once for transient errors. The existing garbled AI success text is a Phase 2 audit finding.
+- Lead and read-only reviewer confirmed all eight guest query bodies and all 12 AI function bodies preserve their tokens, with guest-only trailing whitespace normalization in the moved SQL. Routes, provider service and AI database model match `2fd53ef`.
+- All backend source files passed `node --check`. `npm test --prefix backend` passed 25/25, with database and provider calls stubbed. `git diff --check` passed. Browser and live-service behavior are outside these fixture checks. The frontend profile slice is underway under the plans below.
+
+## 2026-11-30 · Phase 1 · Profile screen boundaries
+
+### Planning pass 1
+
+The largest remaining profile screens are jobseeker profile layout (`Profile/index.js`, 1,016 lines), built-in CV sections (`Profile/yourCVwithUs.js`, 1,094 lines) and employer company profile (`Profile/companyProfile.js`, 783 lines). Git history already contains the CV modal components. Extract the jobseeker profile dialogs, display sections for the built-in CV, and company info/location/benefit sections. Keep routing and feature-local API hooks in their existing entry points where moving them would affect subscription or state lifetimes. Existing frontend tests cover routing, employer job management and shared modal structure, with no dedicated profile coverage. Watch for changes to Bootstrap DOM/target relationships, controlled form state, payload fields, reset behavior and asynchronous feedback.
+
+### Planning pass 2
+
+Assign jobseeker profile layout/dialog modules and their tests to one agent and employer company profile modules/tests to another. The lead owns `yourCVwithUs.js` and new `cvSections/` paths, separately from the previous CV dialog extraction. Preserve JSX class names, IDs, callbacks and section order. Exercise real entry components with local mocked RTK hooks, including loading and error handling where present, tab/modal targets, and representative submissions, success and cancellation. Run all frontend tests and a production build with the loopback API URL, then compare the diff and known warnings. Existing dialog and section behavior issues become Phase 2 findings unless required to preserve the contract.
