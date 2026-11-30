@@ -24,7 +24,7 @@ The historical roadmap and handoff were checked against the clean `automation/bo
 - [x] Separate employer and jobseeker controllers by domain, preserving route import surfaces and handler behavior. Compare exports, route wiring and representative responses with mock-backed checks.
 - [x] Refactor public guest queries and AI controllers around their current domains. Verify list/detail payloads, pagination, AI fallback and error behavior using fixtures.
 - [x] Extract jobseeker profile and CV form sections and employer company profile sections. Verify tab state, loading and mutation flows, including errors and cancellation.
-- [ ] Extract public job search and detail concerns. Verify filters, pagination, transitions and responsive behavior. Review database round trips using representative fixtures and change only measured, compatible operations.
+- [x] Extract public job search and detail concerns. Verify filters, pagination, transitions and responsive behavior. Review database round trips using representative fixtures and change only measured, compatible operations.
 - [ ] Run backend and frontend suites, production build with a local API URL, and local regression checks for public, authenticated, cross-role and stored CV workflows. Record unresolved gaps before changing phase.
 
 ### Phase 2 in priority order
@@ -135,3 +135,30 @@ The public job list (`WorkManagePage/index.js`, 711 lines) and detail (`WorkMana
 ### Planning pass 2
 
 Assign the search entry and `search/` helpers to one agent, detail entry and `detail/` helpers to another, and the DB query review to a third read-only agent. Each screen owner can add focused local mocked tests in its own path. Keep UI markup, request parameters, navigation and role-safe interactions stable. Verify the filter apply/reset behavior, page changes and route transitions using React Testing Library with memory routing, and exercise detail content, loading or related results, and applying/saving where feasible. Use full suites and a loopback production build. Record the search list's unstable default derived jobs array and any other confirmed behavioral bugs for Phase 2. A batch SQL change requires proven row/order/transaction compatibility and measured query savings, with a separate plan if justified.
+
+### Synthetic database round-trip review
+
+The reviewer used a mocked connection with 3 certifications, 2 languages and 5 skills. Employer create used 11 SQL statements and update used 14, excluding BEGIN/COMMIT. With empty arrays both used one statement, and update preserved stored requirements. A batch could reduce the rich fixture to 4 and 7 statements, respectively. Defer the batch decision until there is evidence from a representative MySQL fixture for duplicate and foreign key failures, transaction rollback, and packet bounds. Jobseeker overview currently uses 12 sequential queries. Three may be combinable, but first address the independently verified total-view bind bug. The installed driver binds a date where the one-placeholder query expects the profile ID. Add this to Phase 2. No database or schema changes were made.
+
+### Checkpoint
+
+- Search agent extracted filters, results and pagination. The route entry still owns applied and draft filters, sorting and navigation. A stable default jobs array prevents repeated updates before search data arrives. Six focused tests passed. Browser request tracing confirmed the existing anonymous saved-jobs request, which is assigned to Phase 2 along with URL draft synchronization and accessible filters.
+- Detail agent extracted the header, information and related jobs sidebar. The entry point retains requests, actions and analysis dialog. Four focused tests passed for public navigation, saved/applied mutations and analysis. Phase 2 will address missing status UI, jobseeker-only query gating and the anonymous AI login action. Existing detail effect-dependency warnings are recorded.
+- `CI=true REACT_APP_API_URL=http://127.0.0.1:4000 npm test -- --watchAll=false --runInBand --silent` from frontend passed 31/31. `CI=false REACT_APP_API_URL=http://127.0.0.1:4000 npm run build` passed with existing warnings. Chromium 145 against the loopback build and intercepted API fixtures validated search-to-detail navigation and the anonymous apply dialog including Escape dismissal at 1280 and 390 px. Both screens measured zero document overflow with this fixture at both widths.
+- `git diff --cached --check` passed. No unbatched SQL changes were made. The Phase 1 regression gate below closes remaining auth and encrypted download coverage.
+
+## 2026-11-30 · Phase 1 · Local regression gate
+
+### Planning pass 1
+
+The existing 25 backend tests cover multipart, guest, AI, owner job lists and recruiting role boundaries, including stored CV reference preservation. The profile frontend checkpoint `b5c2fc1` adds 12 tests. Close the verified gap between a stored CV reference and the encrypted storage reader, and exercise the auth cookie flow against the real application router with synthetic user rows. Tests need no external credentials or live services. Search/detail UI validation remains in progress under the preceding slice.
+
+### Planning pass 2
+
+Delegate backend route fixture expansion to an agent while the two frontend owners finish their disjoint work, and have the lead run the full suites and build after integration. Use actual routes, existing status/response middleware, a synthetic password hash and guarded DB and S3 stubs. Acceptance is successful cookie-authenticated recruiting access, denial of other roles and non-owner CV access, authorized encrypted CV read with preserved bytes and response headers, full suites and production build with a loopback API URL. Run an additional boot/health check on loopback using synthetic config, and document readiness limits. Change the phase marker only after the full Phase 1 backlog passes and outstanding issues are assigned to the finite Phase 2 backlog.
+
+### Intermediate validation
+
+- Backend fixture agent mounted the real route aggregator and added synthetic login and stored encrypted CV cases. Targeted and full backend test runs pass, pending lead rerun at the complete gate.
+- A sanitized-environment boot of `node index.js` bound only to loopback. Real HTTP probes verified `/health` returns 200 and `/ready` returns the expected 503 when the synthetic loopback database port is closed. SIGTERM shutdown exited 0. Successful database readiness is outside this smoke check.
+- Playwright 1.58.2 and Chromium were installed into temporary caches for desktop and narrow viewport checks. Browser API requests are intercepted and non-loopback assets are blocked. No dependency declaration or lockfile changed.
