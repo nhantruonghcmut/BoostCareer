@@ -5,7 +5,6 @@ import domain from '../config/domain';
 export const loginUser = createAsyncThunk('auth/login',
     async ({username, password},{ rejectWithValue }) => {
         try{
-          console.log("bat dau chay loginUser chay api");
             const response = await axios.post(`${domain}/api/auth/login`, {params: {username, password}}, {withCredentials: true});
             return response.data;
         }
@@ -72,7 +71,6 @@ export const logout = createAsyncThunk(
           state.error = null;
         })
         .addCase(loginUser.fulfilled, (state, action) => {
-          console.log("dang chay reducer loginUser", action);
           state.loading = false;
           state.isLogin = true;
           state.user = action.payload.data.user;

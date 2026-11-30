@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { Modal } from "bootstrap/dist/js/bootstrap.bundle.min.js";
 import BootstrapModal from "../../_component/ui/BootstrapModal";
 import JobDetailsFields from "./JobDetailsFields";
 import JobSkillsFields from "./JobSkillsFields";
@@ -27,8 +29,21 @@ export default function JobPostModal({
   validPost,
   isAddPost,
 }) {
+  const [saving, setSaving] = useState(false);
+  const submit = async (event) => {
+    event.preventDefault();
+    if (!validPost || saving) return;
+    const dialog = event.currentTarget.closest(".modal");
+    setSaving(true);
+    try {
+      if (await handleAddPost()) Modal.getInstance(dialog)?.hide();
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
-    <BootstrapModal id="addPostModal" title="Thêm Bài Đăng" onSubmit={handleAddPost}>
+    <BootstrapModal id="addPostModal" title={isAddPost ? "Thêm Bài Đăng" : "Cập nhật bài đăng"} onSubmit={submit}>
       <div className="modal-body">
         <JobDetailsFields
           newPost={newPost}
@@ -74,14 +89,11 @@ export default function JobPostModal({
           Hủy
         </button>
         <button
-          type="button"
+          type="submit"
           className="btn btn-primary"
-          data-bs-dismiss="modal"
-          aria-label="Close"
-          onClick={handleAddPost}
-          disabled={!validPost}
+          disabled={!validPost || saving}
         >
-          {isAddPost === true ? "Đăng bài" : "Cập nhật bài đăng"}
+          {saving ? "Đang lưu..." : isAddPost ? "Đăng bài" : "Cập nhật bài đăng"}
         </button>
       </div>
     </BootstrapModal>

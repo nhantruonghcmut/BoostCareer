@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useSelector, useDispatch } from "react-redux";
+import { useSelector } from "react-redux";
 import LoginModal from "./LoginModal";
 import { NavLink } from "react-router-dom";
 import {
@@ -15,7 +15,7 @@ export default function ComPanyHeard({
   showFollowButton = true,
 }) {
   const { isLogin, user } = useSelector((state) => state.auth);
-  const skipGetListFollowCompany = !isLogin
+  const skipGetListFollowCompany = !showFollowButton || !isLogin || user?.role !== 3;
   const { data: listfollowCompany } = useGetFollowingCompanyQuery(undefined, { 
     skip: skipGetListFollowCompany   });
     
@@ -59,7 +59,7 @@ export default function ComPanyHeard({
 
   return (
     <div className="card">
-      <LoginModal />
+      {showFollowButton && <LoginModal />}
       <div className="card-header p-0">
         <div className="position-relative">
           <img

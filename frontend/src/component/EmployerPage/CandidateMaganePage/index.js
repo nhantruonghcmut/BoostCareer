@@ -1,6 +1,5 @@
 import React, { useEffect, useState, useRef } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
-import { useSelector } from "react-redux";
+import { NavLink } from "react-router-dom";
 
 import { useGetlistJobseekerQuery } from "../../../redux_toolkit/employerApi.js";
 import {
@@ -14,9 +13,6 @@ import TitleComponent from "../../_component/ui/TitleComponent.js";
 import { Range } from "react-range";
 
 export default function CandidatesMaganePage() {
-  const navigate = useNavigate();
-  const { isLogin, user } = useSelector((state) => state.auth);
-
   // Constants for filters
   const sor_by_arr = [
     { id: 1, name: "Cập nhật gần đây nhất", value: "latest" },
@@ -77,7 +73,6 @@ export default function CandidatesMaganePage() {
 
   useEffect(() => {
     queryParamsRef.current = queryParams;
-    console.log("queryParams đã cập nhật:", queryParams);
   }, [queryParams]);
 
   // Get filter data
@@ -88,12 +83,14 @@ export default function CandidatesMaganePage() {
   const { data: tags } = useGetTagsQuery();
 
   // Fetch candidates with RTK Query
-  const { data, isLoading, isFetching, isError, error, refetch } =
+  const { data, isLoading, isFetching, isError, refetch } =
     useGetlistJobseekerQuery(queryParams);
 
   const jobseekers = data?.jobseekers || [];
   const total_count = data?.total_count || 0;
   const totalPages = data?.totalPages || 0;
+  const firstResult = total_count === 0 ? 0 : (queryParams.active_page - 1) * queryParams.paging_size + 1;
+  const lastResult = Math.min(queryParams.active_page * queryParams.paging_size, total_count);
 
 
   // Apply filters - updated to handle async
@@ -181,18 +178,15 @@ export default function CandidatesMaganePage() {
             <div className="col-md-6 mb-4" key={index}>
               <div className="card d-flex">
                 <div className="card-body">
-                  <div className="me-3 d-flex">
+                  <div className="d-flex gap-3 align-items-start">
                     <img
                       src={candidate.avatar}
                       alt={candidate.full_name}
-                      className="img-fluid me-2 rounded-circle"
-                      style={{ width: 150, height: 150 }}
+                      className="img-fluid rounded-circle flex-shrink-0"
+                      style={{ width: "clamp(5rem, 20vw, 9.375rem)", aspectRatio: "1", objectFit: "cover" }}
                     />
-                    <div>
-                      <h5
-                        className="text-truncate card-title"
-                        style={{ maxWidth: "200px" }}
-                      >
+                    <div className="text-break" style={{ minWidth: 0 }}>
+                      <h5 className="card-title">
                         <NavLink
                           to={`/candidate-detail/${candidate.profile_id}`}
                         >
@@ -206,7 +200,7 @@ export default function CandidatesMaganePage() {
                           : "Chưa có kinh nghiệm"}
                       </p>
                       <NavLink
-                        to={`/candidate-detail/${candidate.jobseeker_id}`}
+                        to={`/candidate-detail/${candidate.profile_id}`}
                         className="btn btn-primary"
                       >
                         Chi tiết
@@ -282,7 +276,7 @@ export default function CandidatesMaganePage() {
     };
 
     return (
-      <nav aria-label="Page navigation" className="mt-4">
+      <nav aria-label="Phân trang ứng viên" className="mt-4">
         <ul className="pagination justify-content-center">
           {/* Previous button */}
           <li
@@ -294,7 +288,7 @@ export default function CandidatesMaganePage() {
               className="page-link"
               onClick={() => handlePageChange(queryParams.active_page - 1)}
               disabled={queryParams.active_page <= 1}
-              aria-label="Previous"
+              aria-label="Trang trước"
             >
               <span aria-hidden="true">&laquo;</span>
             </button>
@@ -309,7 +303,10 @@ export default function CandidatesMaganePage() {
               }`}
             >
               <button
+                type="button"
                 className="page-link"
+                disabled={page === "..."}
+                aria-current={queryParams.active_page === page ? "page" : undefined}
                 onClick={() => handlePageChange(page)}
               >
                 {page}
@@ -327,7 +324,7 @@ export default function CandidatesMaganePage() {
               className="page-link"
               onClick={() => handlePageChange(queryParams.active_page + 1)}
               disabled={queryParams.active_page >= totalPages}
-              aria-label="Next"
+              aria-label="Trang sau"
             >
               <span aria-hidden="true">&raquo;</span>
             </button>
@@ -365,6 +362,7 @@ export default function CandidatesMaganePage() {
                 <h6 className="fw-bold mb-2">Ngành nghề</h6>
                 <select
                   className="form-select mb-3"
+                  aria-label="Ngành nghề"
                   value={filterValues.job_function_id}
                   onChange={(e) =>
                     setFilterValues({
@@ -388,6 +386,7 @@ export default function CandidatesMaganePage() {
                 <h6 className="fw-bold mb-2">Trình độ học vấn</h6>
                 <select
                   className="form-select mb-3"
+                  aria-label="Trình độ học vấn"
                   value={filterValues.education_id}
                   onChange={(e) =>
                     setFilterValues({
@@ -410,6 +409,7 @@ export default function CandidatesMaganePage() {
                 <h6 className="fw-bold mb-2">Số năm kinh nghiệm</h6>
                 <select
                   className="form-select mb-3"
+                  aria-label="Số năm kinh nghiệm"
                   value={filterValues.year_exp}
                   onChange={(e) =>
                     setFilterValues({
@@ -429,6 +429,7 @@ export default function CandidatesMaganePage() {
                 <h6 className="fw-bold mb-2">Cấp bậc hiện tại</h6>
                 <select
                   className="form-select mb-3"
+                  aria-label="Cấp bậc hiện tại"
                   value={filterValues.level_id}
                   onChange={(e) =>
                     setFilterValues({
@@ -474,7 +475,7 @@ export default function CandidatesMaganePage() {
                     </div>
                   )}
                   renderThumb={({ props, index }) => (
-                    <div {...props} className="custom-thumb">
+                    <div {...props} className="custom-thumb" aria-label={index === 0 ? "Độ tuổi tối thiểu" : "Độ tuổi tối đa"}>
                       <div className="thumb-tooltip">{values[index]}</div>
                     </div>
                   )}
@@ -568,27 +569,15 @@ export default function CandidatesMaganePage() {
             <div className="col-lg-9">
               <div>
                 <h5>Danh sách ứng viên</h5>
-                <div className="d-flex justify-content-between align-items-center mb-3">
-                  <div className="text-muted small">
-                    {isLoading ? (
-                      <span>Loading...</span>
-                    ) : (
-                      <>
-                        Showing{" "}
-                        {(queryParams.active_page - 1) *
-                          queryParams.paging_size +
-                          1}
-                        -
-                        {Math.min(
-                          queryParams.active_page * queryParams.paging_size,
-                          total_count
-                        )}{" "}
-                        of {total_count} results
-                      </>
-                    )}
+                <div className="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+                  <div className="text-muted small" role="status">
+                    {isLoading
+                      ? "Đang tải ứng viên..."
+                      : `Hiển thị ${firstResult}–${lastResult} trên tổng số ${total_count} kết quả`}
                   </div>
                   <select
                     className="form-select form-select-sm w-auto"
+                    aria-label="Sắp xếp ứng viên"
                     value={queryParams.sort_by}
                     onChange={(e) => handleSortChange(e.target.value)}
                   >
@@ -601,7 +590,14 @@ export default function CandidatesMaganePage() {
                 </div>
 
                 {/* Candidates display */}
-                {jobseekers.length === 0 ? (
+                {isError ? (
+                  <div className="alert alert-danger" role="alert">
+                    Không thể tải danh sách ứng viên.
+                    <button type="button" className="btn btn-outline-danger btn-sm ms-2" onClick={refetch}>
+                      Thử lại
+                    </button>
+                  </div>
+                ) : isLoading ? null : jobseekers.length === 0 ? (
                   <div className="alert alert-warning" role="alert">
                     Không có ứng viên nào phù hợp với tiêu chí tìm kiếm
                   </div>

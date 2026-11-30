@@ -21,12 +21,12 @@ export default function ExpectedJobDialog({
       <form>
         <div className="row mb-3">
           <div className="col-md-6">
-            <label htmlFor="city" className="form-label">
+            <label htmlFor="profile-expected-city" className="form-label">
               Nơi làm việc
             </label>
             <select
               className="form-select"
-              id="city"
+              id="profile-expected-city"
               value={expectedJob.city_id}
               onChange={(e) =>
                 setExpectedJob({
@@ -44,7 +44,7 @@ export default function ExpectedJobDialog({
           </div>
         </div>
         <div className="mb-3">
-          <label htmlFor="expectedSalary" className="form-label">
+          <label htmlFor="profile-expected-salary" className="form-label">
             Mức lương mong muốn (VNĐ)
           </label>
           <input
@@ -52,7 +52,7 @@ export default function ExpectedJobDialog({
             step="1000000"
             min="1000000"
             className="form-control"
-            id="expectedSalary"
+            id="profile-expected-salary"
             name="expectedSalary"
             placeholder="Nhập mức lương mong muốn"
             value={

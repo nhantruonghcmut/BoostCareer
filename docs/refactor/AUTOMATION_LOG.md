@@ -1,6 +1,6 @@
 # BoostCareer automation work log
 
-Status: ACTIVE
+Status: COMPLETE
 Phase: UI/UX
 
 ## Baseline and checkpoint
@@ -29,10 +29,10 @@ The historical roadmap and handoff were checked against the clean `automation/bo
 
 ### Phase 2 in priority order
 
-- [ ] Audit the login, job search/detail, CV/profile, employer job and candidate workflows for reproducible defects and fix confirmed findings.
-- [ ] Audit keyboard operation, focus, accessible names, narrow-screen overflow and layout consistency in those workflows. Fix and verify against existing branding, Vietnamese copy and navigation.
-- [ ] Modernize dated shared controls in the audited workflows where changes preserve their interactions, labels and visual identity.
-- [ ] Run the two suites and production build again, verify changed workflows with synthetic fixtures on desktop and narrow layouts, and record results and remaining limitations. Set the exact completion line only after all criteria are satisfied.
+- [x] Audit the login, job search/detail, CV/profile, employer job and candidate workflows for reproducible defects and fix confirmed findings.
+- [x] Audit keyboard operation, focus, accessible names, narrow-screen overflow and layout consistency in those workflows. Fix and verify against existing branding, Vietnamese copy and navigation.
+- [x] Modernize dated shared controls in the audited workflows where changes preserve their interactions, labels and visual identity.
+- [x] Run the two suites and production build again, verify changed workflows with synthetic fixtures on desktop and narrow layouts, and record results and remaining limitations. Set the exact completion line only after all criteria are satisfied.
 
 ## 2026-11-30 · Phase 1 · Service-free baseline
 
@@ -214,3 +214,16 @@ The backend review agent owns the independent store/base query fixes and tests w
 - Session agent corrected RTK refresh to cookie-authenticated POST `/api/auth/refresh`, replays the original request once after success, and ignores obsolete responses after abort. Backend refresh-only requests now receive canonical token claims in the same protected request.
 - The store aborts and resets the private employer and jobseeker caches when ID or role changes, including logout. Guest/category cache entries survive and no reset occurs for same-principal updates.
 - Lead reviewed the session diff. `npm test --prefix backend` passed 41/41. The full frontend suite passed 52/52 including seven new mocked refresh and store tests. Production build passed. `git -c core.whitespace=cr-at-eol diff --cached --check` passed. No live service or credential use. Final UI checkpoint is awaiting the Chromium workflow gate.
+
+### Browser corrections before final validation
+
+- At 1280 px the updated login, search/detail, jobseeker avatar retry, employer jobs, candidate and company workflows all passed. At 390 px the first pass found a 68 px employer dashboard overflow. Lead added a shrinkable main panel, a scoped responsive table, and keyboard-accessible dashboard navigation and employer row controls. The next pass cleared employer jobs and exposed a separate 13 px candidate card overflow. Lead now lets candidate text wrap beside a responsive avatar.
+- Chromium also verified the failed login remains in the dialog, Escape returns focus to the initiating control, registration removes Bootstrap's overlay and scroll lock before navigating, and an avatar retry closes the correctly labelled profile dialog only after success. Narrow overflow is being rechecked against the final bundle.
+
+### Final UI and program checkpoint
+
+- Public search now keeps URL-backed filters synchronized, encodes experience bands using the existing backend values, names keyboard controls, and skips private requests for anonymous and employer sessions. Job detail loads current-argument data, separates loading/empty/error states, provides retry and uses one named sign-in dialog. AI scores display a legitimate zero distinctly from absent data.
+- Profile and company screens retain labelled Bootstrap dialogs, supported CV references and existing mutation payloads. Failed profile, company and employer job mutations retain their controls and drafts for retry. Job edit restores stored schedule, gender and marital requirements and tolerates null optional text. Employer job actions are keyboard operable in a contained table, candidate calls-to-action use the returned profile ID, and cards wrap on narrow screens. Shared login uses validated named controls and Vietnamese document metadata.
+- `npm test --prefix backend` passed 41/41. `CI=true REACT_APP_API_URL=http://127.0.0.1:4000 npm test --prefix frontend -- --watchAll=false --runInBand --silent` passed 52/52 in 12 suites. `CI=false REACT_APP_API_URL=http://127.0.0.1:4000 npm run build --prefix frontend` passed, with existing React Scripts, ESLint and Browserslist warnings. The bundle contains the loopback API URL.
+- Ran the temporary Playwright 1.58.2 harness with Chromium 145 against the built app served on loopback. At 1280 and 390 px, the fixtures passed keyboard login submission and inline error feedback, public search-to-detail navigation, anonymous request gating, bookmark/apply keyboard dialogs and focus return, backdrop-free registration navigation, jobseeker avatar failure and retry, employer edit and renewal, candidate action links, and company phone display. The tested screens had zero horizontal document overflow and no uncaught page errors. API requests were intercepted and non-loopback assets blocked.
+- `git -c core.whitespace=cr-at-eol diff --cached --check` passed. Both lockfiles match `8da9930`. All work is in the local branch. Verification used synthetic rows, mock storage and Gemini, and an unavailable loopback database readiness fixture. Live service behavior, real-data SQL throughput and compatibility of legacy CV object deletion were outside the validated scope. Employer write batching, overview read consolidation, dormant CV export cleanup and UI outside the audited workflows remain separate follow-up opportunities.

@@ -74,10 +74,10 @@ const apply = jest.fn();
 const save = jest.fn();
 const unsave = jest.fn();
 
-function renderDetail(user = null) {
+function detailRoute(user = null) {
   const auth = { user, isLogin: Boolean(user) };
   const store = configureStore({ reducer: { auth: () => auth } });
-  render(
+  return (
     <Provider store={store}>
       <MemoryRouter
         initialEntries={["/post-detail/42"]}
@@ -92,10 +92,14 @@ function renderDetail(user = null) {
   );
 }
 
+function renderDetail(user) {
+  return render(detailRoute(user));
+}
+
 beforeEach(() => {
   jest.clearAllMocks();
-  useGetJobDetailQuery.mockImplementation((id) => ({ data: id === "42" ? job : { ...job, ...related } }));
-  useGetRelatedJobsQuery.mockImplementation((id) => ({ data: id === "42" ? [related] : [] }));
+  useGetJobDetailQuery.mockImplementation((id) => ({ currentData: id === "42" ? job : { ...job, ...related } }));
+  useGetRelatedJobsQuery.mockImplementation((id) => ({ currentData: id === "42" ? [related] : [] }));
   useGetJobApplyQuery.mockReturnValue({ data: [] });
   useGetJobsavingQuery.mockReturnValue({ data: [] });
   useGetAI_scoreQuery.mockReturnValue({});
@@ -121,8 +125,10 @@ test("renders public details and follows a related-job link without private requ
   expect(screen.getByText("Hỗ trợ triển khai")).toBeInTheDocument();
   expect(screen.getByText("Bảo hiểm")).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "SQL" })).toHaveAttribute("href", "/post?skill_id=12");
-  expect(screen.getByRole("button", { name: "Ứng tuyển" })).toHaveAttribute("data-bs-target", "#LoginModal");
-  expect(screen.getByRole("button", { name: "Lưu" })).toHaveAttribute("data-bs-target", "#LoginModal");
+  expect(screen.getByRole("button", { name: "Ứng tuyển" })).toHaveAttribute("data-bs-target", "#job-detail-login");
+  expect(screen.getByRole("button", { name: "Lưu" })).toHaveAttribute("data-bs-target", "#job-detail-login");
+  expect(screen.getByRole("button", { name: "Đăng nhập để xem chi tiết AI phân tích" }))
+    .toHaveAttribute("data-bs-target", "#job-detail-login");
 
   const relatedLink = screen.getByRole("link", { name: related.title });
   expect(relatedLink).toHaveAttribute("href", "/post-detail/43");
@@ -157,9 +163,9 @@ test("prevents duplicate application and lets jobseekers remove an existing save
 });
 
 test("opens the AI analysis and keeps the action to visit the CV profile", async () => {
-  useGetAI_scoreQuery.mockReturnValue({ data: 85 });
+  useGetAI_scoreQuery.mockReturnValue({ currentData: 85 });
   useGetAI_AnalyzeQuery.mockReturnValue({
-    data: { strengths: ["Kinh nghiệm phù hợp"], weaknesses: [], suggestions: [] },
+    currentData: { strengths: ["Kinh nghiệm phù hợp"], weaknesses: [], suggestions: [] },
   });
   renderDetail(jobseeker);
 
@@ -170,4 +176,44 @@ test("opens the AI analysis and keeps the action to visit the CV profile", async
 
   fireEvent.click(within(dialog).getByRole("button", { name: "Cập nhật CV để tăng điểm phù hợp" }));
   expect(screen.getByText("Profile route fixture")).toBeInTheDocument();
+});
+
+test("keeps detail public but skips private requests for signed-in employers", () => {
+  renderDetail({ id: 11, role: 2 });
+  expect(screen.getByRole("heading", { name: job.title })).toBeInTheDocument();
+  expect(screen.getByText(/vai trò người tìm việc để lưu hoặc ứng tuyển/)).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Ứng tuyển" })).not.toBeInTheDocument();
+  expect(useGetJobApplyQuery).toHaveBeenCalledWith(undefined, { skip: true });
+  expect(useGetJobsavingQuery).toHaveBeenCalledWith(undefined, { skip: true });
+  expect(useGetAI_scoreQuery).toHaveBeenCalledWith({ job_id: "42" }, { skip: true });
+  expect(useGetAI_AnalyzeQuery).toHaveBeenCalledWith({ job_id: "42" }, expect.objectContaining({ skip: true }));
+});
+
+test("distinguishes stale detail data, loading and a retriable failure", () => {
+  const refetch = jest.fn();
+  useGetJobDetailQuery.mockReturnValue({ data: job, isFetching: true, refetch });
+  const tree = detailRoute();
+  const { rerender } = render(tree);
+  expect(screen.getByRole("status")).toHaveTextContent("Đang tải chi tiết việc làm...");
+  expect(screen.queryByRole("heading", { name: job.title })).not.toBeInTheDocument();
+
+  useGetJobDetailQuery.mockReturnValue({ data: job, isError: true, error: { status: 503 }, refetch });
+  rerender(detailRoute());
+  expect(screen.getByRole("alert")).toHaveTextContent("Không thể tải chi tiết việc làm.");
+  fireEvent.click(screen.getByRole("button", { name: "Thử lại" }));
+  expect(refetch).toHaveBeenCalledTimes(1);
+});
+
+test("shows separate related-job loading and error states", () => {
+  useGetRelatedJobsQuery.mockReturnValue({ isLoading: true });
+  const { rerender } = renderDetail();
+  expect(screen.getByRole("status")).toHaveTextContent("Đang tải công việc tương tự...");
+  expect(screen.queryByText(/không tìm thấy công việc tương tự/)).not.toBeInTheDocument();
+
+  const refetch = jest.fn();
+  useGetRelatedJobsQuery.mockReturnValue({ isError: true, refetch });
+  rerender(detailRoute());
+  expect(screen.getByRole("alert")).toHaveTextContent("Không thể tải công việc tương tự.");
+  fireEvent.click(screen.getByRole("button", { name: "Thử lại" }));
+  expect(refetch).toHaveBeenCalledTimes(1);
 });

@@ -136,7 +136,7 @@ export default function JobDetailsFields({
           name="describle"
           rows={3}
           placeholder="Nhập mô tả công việc"
-          value={newPost.describle.replace(/%00endl/g, "\n")}
+          value={(newPost.describle ?? "").replace(/%00endl/g, "\n")}
           onChange={(e) =>
             setNewPost({
               ...newPost,

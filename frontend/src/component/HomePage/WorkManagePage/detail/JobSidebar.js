@@ -4,7 +4,13 @@ import CompanyHeader from "../../../_component/ui/CompanyHeader.js";
 
 const formatNumberToTr = (number) => `${(number / 1e6).toFixed(0)} triệu vnđ`;
 
-export default function JobSidebar({ postDetail, isLoadingRelatedJobs, relatedJobs }) {
+export default function JobSidebar({
+  postDetail,
+  relatedJobs,
+  loadingRelatedJobs,
+  relatedJobsError,
+  onRetryRelatedJobs,
+}) {
   return (
     <div className="col-lg-4">
       <div className="card mb-4">
@@ -30,11 +36,17 @@ export default function JobSidebar({ postDetail, isLoadingRelatedJobs, relatedJo
         </div>
       </div>
 
-      {isLoadingRelatedJobs || relatedJobs?.length === 0 ? (
-        <div>
-          {" "}
-          Rất tiếc, hiện chúng tôi không tìm thấy công việc tương tự.
+      {loadingRelatedJobs ? (
+        <p className="text-muted" role="status">Đang tải công việc tương tự...</p>
+      ) : relatedJobsError ? (
+        <div className="alert alert-warning" role="alert">
+          Không thể tải công việc tương tự.
+          <button type="button" className="btn btn-sm btn-outline-dark ms-2" onClick={onRetryRelatedJobs}>
+            Thử lại
+          </button>
         </div>
+      ) : relatedJobs.length === 0 ? (
+        <p className="text-muted">Rất tiếc, hiện chúng tôi không tìm thấy công việc tương tự.</p>
       ) : (
         <Card>
           <Card.Body>
@@ -42,21 +54,21 @@ export default function JobSidebar({ postDetail, isLoadingRelatedJobs, relatedJo
               CÁC CÔNG VIỆC TƯƠNG TỰ
             </Card.Title>
             <ListGroup variant="flush">
-              {relatedJobs?.map((job, index) => (
+              {relatedJobs.map((job, index) => (
                 <ListGroup.Item
                   key={index}
                   className="d-flex align-items-start"
                 >
-                  <NavLink to={`/company-detail/${job?.company_id}`}>
+                  <NavLink className="flex-shrink-0" to={`/company-detail/${job?.company_id}`}>
                     <img
                       src={job.company_logo}
                       alt={job.company_name}
                       width="100"
                       height="100"
-                      className="me-3"
+                      className="me-3 object-fit-contain"
                     />
                   </NavLink>
-                  <div>
+                  <div className="text-break">
                     <h6 className="mb-1">
                       <NavLink to={`/post-detail/${job?.job_id}`} className="text-decoration-none">
                         {job.title}

@@ -1,15 +1,10 @@
-import React, { useState } from "react";
+import React from "react";
 import { useSelector } from "react-redux";
-import { Modal, Button, Spinner } from "react-bootstrap";
+import { Button, Spinner } from "react-bootstrap";
 
 const ColorBar = ({ value, handleOpenModal, handleopenLoginModal, isLoading }) => {
-  const { isLogin, user } = useSelector((state) => state.auth);
+  const { isLogin } = useSelector((state) => state.auth);
   const segments = 20;
-
-  // const [showModal, setShowModal] = useState(false);
-
-  // const handleOpenModal = () => setShowModal(true);
-  // const handleCloseModal = () => setShowModal(false);
 
   const getSegmentColor = (index) => {
     const colorSteps = [
@@ -48,7 +43,7 @@ const ColorBar = ({ value, handleOpenModal, handleopenLoginModal, isLoading }) =
   };
 
   const getValueColor = () => {
-    const valueIndex = Math.floor(value / 5);
+    const valueIndex = Math.floor((value ?? 0) / 5);
     const safeIndex = Math.min(valueIndex, segments - 1);
     return getSegmentColor(safeIndex);
   };
@@ -63,7 +58,7 @@ const ColorBar = ({ value, handleOpenModal, handleopenLoginModal, isLoading }) =
         ) : (
           <strong style={{ color: valueColor }}>
             {" "}
-            {value ? value : "Chưa có dữ liệu"}%
+            {value == null ? "Chưa có dữ liệu" : `${value}%`}
           </strong>
         )}
       </small>

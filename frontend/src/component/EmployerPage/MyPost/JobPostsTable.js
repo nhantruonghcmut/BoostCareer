@@ -2,115 +2,95 @@ import { NavLink } from "react-router-dom";
 
 export default function JobPostsTable({ postsByUser, onEdit, onExtend, onToggleVisibility, onDelete }) {
   return (
-    <table className="table table-hover text-center">
-      <thead>
-        <tr>
-          <th scope="col">Bài đăng</th>
-          <th scope="col">Hình thức</th>
-          <th scope="col">Số lượng</th>
-          <th scope="col">Ngày đăng</th>
-          <th scope="col">Ngày hết hạn</th>
-          <th scope="col"></th>
-          <th scope="col"></th>
-          <th scope="col"></th>
-          <th scope="col"></th>
-        </tr>
-      </thead>
-      <tbody>
-        {postsByUser?.map((post, index) => (
-          <tr key={index}>
-            <td className="text-start">
-              <NavLink to={`/post-detail/${post.job_id}`}>
-                {post.title}
-              </NavLink>
-            </td>
-            <td>{post.working_type}</td>
-            <td>{post.quantity}</td>
-            <td>{new Date(post.date_post).toLocaleDateString()}</td>
-            <td>{new Date(post.date_expi).toLocaleDateString()}</td>
-            <td
-              data-bs-toggle="modal"
-              data-bs-target="#addPostModal"
-              onClick={() => onEdit(post)}
-            >
-              <p className="text-primary custom-hover-3">Sửa</p>
-            </td>
-            <td>
-              <div className="dropdown">
-                <div
-                  className="text-primary custom-hover-3"
-                  role="button"
-                  id="dropdownMenuLink"
-                  data-bs-toggle="dropdown"
-                  aria-expanded="false"
-                >
-                  Gia hạn
-                </div>
-                <ul
-                  className="dropdown-menu"
-                  aria-labelledby="dropdownMenuLink"
-                >
-                  <li>
-                    <p
-                      className="dropdown-item"
-                      onClick={() =>
-                        onExtend(post.job_id, post.date_expi, 7)
-                      }
-                    >
-                      7 ngày
-                    </p>
-                  </li>
-                  <li>
-                    <p
-                      className="dropdown-item"
-                      onClick={() =>
-                        onExtend(post.job_id, post.date_expi, 14)
-                      }
-                    >
-                      14 ngày
-                    </p>
-                  </li>
-                  <li>
-                    <p
-                      className="dropdown-item"
-                      onClick={() =>
-                        onExtend(post.job_id, post.date_expi, 30)
-                      }
-                    >
-                      30 ngày
-                    </p>
-                  </li>
-                </ul>
-              </div>
-            </td>
-            <td>
-              <p className="text-secondary custom-hover-3">
-                {post?.status_ === 1 ? (
-                  <span
-                    onClick={() => onToggleVisibility(post.job_id, false)}
-                  >
-                    <i className="bi bi-eye-fill"></i> Hiện
-                  </span>
-                ) : (
-                  <span onClick={() => onToggleVisibility(post.job_id, true)}>
-                    <i className="bi bi-eye-slash-fill"></i> Ẩn
-                  </span>
-                )}
-              </p>
-            </td>
-            <td>
-              <p
-                className="text-danger custom-hover-3"
-                data-bs-toggle="modal"
-                data-bs-target="#confirmDeletePostModal"
-                onClick={() => onDelete(post.job_id)}
-              >
-                Xóa
-              </p>
-            </td>
+    <div className="table-responsive" role="region" aria-label="Tin tuyển dụng" tabIndex={0}>
+      <table className="table table-hover text-center align-middle">
+        <thead>
+          <tr>
+            <th scope="col">Bài đăng</th>
+            <th scope="col">Hình thức</th>
+            <th scope="col">Số lượng</th>
+            <th scope="col">Ngày đăng</th>
+            <th scope="col">Ngày hết hạn</th>
+            <th scope="col" colSpan={4}>Thao tác</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {postsByUser?.map((post) => {
+            const extendId = `extend-job-${post.job_id}`;
+            const visible = post.status_ === 1;
+            return (
+              <tr key={post.job_id}>
+                <td className="text-start">
+                  <NavLink to={`/post-detail/${post.job_id}`}>{post.title}</NavLink>
+                </td>
+                <td>{post.working_type}</td>
+                <td>{post.quantity}</td>
+                <td>{new Date(post.date_post).toLocaleDateString()}</td>
+                <td>{new Date(post.date_expi).toLocaleDateString()}</td>
+                <td>
+                  <button
+                    type="button"
+                    className="btn btn-link text-nowrap"
+                    data-bs-toggle="modal"
+                    data-bs-target="#addPostModal"
+                    onClick={() => onEdit(post)}
+                  >
+                    Sửa
+                  </button>
+                </td>
+                <td>
+                  <div className="dropdown">
+                    <button
+                      type="button"
+                      className="btn btn-link text-nowrap"
+                      id={extendId}
+                      data-bs-toggle="dropdown"
+                      aria-expanded="false"
+                    >
+                      Gia hạn
+                    </button>
+                    <ul className="dropdown-menu" aria-labelledby={extendId}>
+                      {[7, 14, 30].map((days) => (
+                        <li key={days}>
+                          <button
+                            type="button"
+                            className="dropdown-item"
+                            onClick={() => onExtend(post.job_id, post.date_expi, days)}
+                          >
+                            {days} ngày
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    className="btn btn-link text-secondary text-nowrap"
+                    aria-label={visible ? "Ẩn tin tuyển dụng" : "Hiện tin tuyển dụng"}
+                    onClick={() => onToggleVisibility(post.job_id, !visible)}
+                  >
+                    <i className={visible ? "bi bi-eye-fill" : "bi bi-eye-slash-fill"} aria-hidden="true" />
+                    {visible ? " Hiện" : " Ẩn"}
+                  </button>
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    className="btn btn-link text-danger text-nowrap"
+                    data-bs-toggle="modal"
+                    data-bs-target="#confirmDeletePostModal"
+                    onClick={() => onDelete(post.job_id)}
+                  >
+                    Xóa
+                  </button>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
   );
 }

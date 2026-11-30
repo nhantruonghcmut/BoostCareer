@@ -57,7 +57,13 @@ export default function CompanyProfile() {
       </div>
 
       <div className="rounded-2 me-2 my-2 p-2">
-        <CompanyInfo form={infoForm} industry={industry} scale={scale} isUpdating={isUpdating} />
+        <CompanyInfo
+          form={infoForm}
+          industry={industry}
+          scale={scale}
+          isUpdating={isUpdating}
+          phoneNumber={data?.phone_number}
+        />
         <CompanyLocations
           form={locationForm}
           data={data}

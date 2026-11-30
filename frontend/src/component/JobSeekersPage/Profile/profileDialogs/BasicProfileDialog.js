@@ -27,12 +27,12 @@ export default function BasicProfileDialog({
       <form>
         <div className="row mb-3">
           <div className="col-md-6">
-            <label htmlFor="name" className="form-label">
+            <label htmlFor="profile-full-name" className="form-label">
               Họ và tên
             </label>
             <input
               type="text"
-              id="name"
+              id="profile-full-name"
               name="name"
               placeholder="Họ và tên"
               className="form-control"
@@ -54,12 +54,12 @@ export default function BasicProfileDialog({
           </div>
 
           <div className="col-md-6">
-            <label htmlFor="title" className="form-label">
+            <label htmlFor="profile-job-title" className="form-label">
               Chức danh hiện tại
             </label>
             <input
               type="text"
-              id="title"
+              id="profile-job-title"
               name="title"
               placeholder="Chức vụ"
               className="form-control"
@@ -81,7 +81,7 @@ export default function BasicProfileDialog({
         </div>
         <div className="row mb-3">
           <div className="col-md-6">
-            <label htmlFor="expr" className="form-label">
+            <label htmlFor="profile-experience" className="form-label">
               Số năm kinh nghiệm
             </label>
             <input
@@ -89,7 +89,7 @@ export default function BasicProfileDialog({
               min="0"
               step="1"
               className="form-control"
-              id="expr"
+              id="profile-experience"
               name="expr"
               placeholder="Nhập năm kinh nghiệm"
               value={
@@ -113,12 +113,12 @@ export default function BasicProfileDialog({
           </div>
 
           <div className="col-md-6">
-            <label htmlFor="field" className="form-label">
+            <label htmlFor="profile-level" className="form-label">
               Cấp bậc hiện tại
             </label>
             <select
               className="form-select"
-              id="field"
+              id="profile-level"
               value={
                 updateProfileData.level_id
                   ? updateProfileData.level_id
@@ -142,12 +142,12 @@ export default function BasicProfileDialog({
 
         <div className="row mb-3">
           <div className="col-md-6">
-            <label htmlFor="email" className="form-label">
+            <label htmlFor="profile-email" className="form-label">
               Email
             </label>
             <input
               type="text"
-              id="email"
+              id="profile-email"
               placeholder="Email"
               className="form-control"
               value={userInformation.email}
@@ -156,12 +156,12 @@ export default function BasicProfileDialog({
           </div>
 
           <div className="col-md-6">
-            <label htmlFor="phoneNumber" className="form-label">
+            <label htmlFor="profile-phone-number" className="form-label">
               Số điện thoại
             </label>
             <input
               type="text"
-              id="phoneNumber"
+              id="profile-phone-number"
               placeholder="Số điện thoại"
               className="form-control"
               value={
@@ -176,18 +176,17 @@ export default function BasicProfileDialog({
         {/* bo sung them */}
         <div className="row mb-3">
           <div className="col-md-6">
-            <label htmlFor="birthday" className="form-label">
+            <label htmlFor="profile-birthday" className="form-label">
               Ngày sinh
             </label>
             <input
               value={updateProfileData.birthday || ""}
               type="date"
               className="form-control"
-              id="birthday"
+              id="profile-birthday"
               placeholder="Nhập ngày tháng năm sinh"
               min="1960-01-01"
               onChange={(e) => {
-                console.log("Selected birthday:", e.target.value);
                 setUpdateProfileData({
                   ...updateProfileData,
                   birthday: e.target.value,
@@ -197,12 +196,12 @@ export default function BasicProfileDialog({
           </div>
 
           <div className="col-md-6">
-            <label htmlFor="field" className="form-label">
+            <label htmlFor="profile-gender" className="form-label">
               Giới tính
             </label>
             <select
               className="form-select"
-              id="field"
+              id="profile-gender"
               value={
                 updateProfileData.gender
                   ? updateProfileData.gender
@@ -225,12 +224,12 @@ export default function BasicProfileDialog({
         </div>
         <div className="row mb-3">
           <div className="col-md-6">
-            <label htmlFor="field" className="form-label">
+            <label htmlFor="profile-job-function" className="form-label">
               Ngành nghề hiện tại
             </label>
             <select
               className="form-select"
-              id="field_job_function"
+              id="profile-job-function"
               value={
                 updateProfileData.job_function_id
                   ? updateProfileData.job_function_id
@@ -255,12 +254,12 @@ export default function BasicProfileDialog({
           </div>
 
           <div className="col-md-6">
-            <label htmlFor="field" className="form-label">
+            <label htmlFor="profile-nationality" className="form-label">
               Quốc tịch
             </label>
             <select
               className="form-select"
-              id="field_nation"
+              id="profile-nationality"
               value={
                 updateProfileData.nationality_id
                   ? updateProfileData.nationality_id
@@ -284,12 +283,12 @@ export default function BasicProfileDialog({
         {/* ket thuc bo sung */}
         <div className="row mb-3">
           <div className="col-md-8">
-            <label htmlFor="address" className="form-label">
+            <label htmlFor="profile-address" className="form-label">
               Địa chỉ liên lạc
             </label>
             <input
               type="text"
-              id="address"
+              id="profile-address"
               name="address"
               placeholder="Địa chỉ liên lạc"
               className="form-control"
@@ -304,12 +303,12 @@ export default function BasicProfileDialog({
             />
           </div>
           <div className="col-md-4">
-            <label htmlFor="field" className="form-label">
+            <label htmlFor="profile-marital-status" className="form-label">
               Tình trạng hôn nhân
             </label>
             <select
               className="form-select"
-              id="field_nation"
+              id="profile-marital-status"
               value={
                 updateProfileData?.marital_status
                   ? updateProfileData?.marital_status

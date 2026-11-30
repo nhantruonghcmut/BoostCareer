@@ -1,5 +1,6 @@
+import { toast } from "react-toastify";
 import { act } from "react";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import {
   useAddCompanyInforMutation,
   useDeleteCompanyInforMutation,
@@ -33,6 +34,7 @@ jest.mock("react-toastify", () => ({ toast: { success: jest.fn(), error: jest.fn
 const company = {
   company_id: 6,
   company_name: "Công ty Mẫu",
+  phone_number: "0900123456",
   industry_id: 4,
   describle: "Giới thiệu",
   company_location: [{ location_id: 7, address: "Địa chỉ gốc", city_id: 1, city_name: "Hà Nội" }],
@@ -65,6 +67,9 @@ test("shows only the loading state while loading company data", () => {
 
 test("populates the basic fields and saves the existing Basic payload", async () => {
   render(<CompanyProfile />);
+  const phone = screen.getByLabelText("Điện thoại");
+  expect(phone).toHaveValue("0900123456");
+  expect(phone).toBeDisabled();
   const name = screen.getByDisplayValue("Công ty Mẫu");
   fireEvent.change(name, { target: { value: "Công ty mới" } });
 
@@ -124,4 +129,43 @@ test("excludes existing benefits from the add menu and saves a benefit edit", as
   });
   expect(screen.queryByRole("heading", { name: "Sửa phúc lợi" })).not.toBeInTheDocument();
   expect(refetch).toHaveBeenCalledTimes(1);
+});
+
+
+test("allows a benefit add to be retried after a rejected mutation", async () => {
+  addCompanyInfo.mockReturnValueOnce({ unwrap: async () => { throw new Error("Fixture unavailable"); } });
+  render(<CompanyProfile />);
+  const addBenefit = screen.getByRole("heading", { name: "Thêm phúc lợi mới" }).closest(".card");
+  fireEvent.change(within(addBenefit).getByRole("combobox"), { target: { value: "3" } });
+  fireEvent.change(within(addBenefit).getByRole("textbox"), { target: { value: "Đào tạo nội bộ" } });
+  const submit = within(addBenefit).getByRole("button", { name: "Thêm phúc lợi" });
+  fireEvent.click(submit);
+  expect(submit).toBeDisabled();
+
+  await waitFor(() => expect(submit).toBeEnabled());
+  expect(toast.error).toHaveBeenCalledWith("Thêm phúc lợi thất bại");
+  expect(within(addBenefit).getByRole("textbox")).toHaveValue("Đào tạo nội bộ");
+  fireEvent.click(submit);
+  await waitFor(() => expect(refetch).toHaveBeenCalledTimes(1));
+});
+
+test("keeps benefit deletion available after cancellation and rejection", async () => {
+  const confirm = jest.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValue(true);
+  deleteCompanyInfo.mockReturnValueOnce({ unwrap: async () => { throw new Error("Fixture unavailable"); } });
+  try {
+    render(<CompanyProfile />);
+    const benefit = screen.getByRole("heading", { name: "Bảo hiểm" }).closest(".card");
+    const remove = within(benefit).getByRole("button", { name: "Xóa" });
+    fireEvent.click(remove);
+    expect(deleteCompanyInfo).not.toHaveBeenCalled();
+    expect(remove).toBeEnabled();
+
+    fireEvent.click(remove);
+    expect(deleteCompanyInfo).toHaveBeenCalledWith({ id: 2, type: "company_benefit" });
+    expect(remove).toBeDisabled();
+    await waitFor(() => expect(remove).toBeEnabled());
+    expect(toast.error).toHaveBeenCalledWith("Xóa phúc lợi thất bại");
+  } finally {
+    confirm.mockRestore();
+  }
 });

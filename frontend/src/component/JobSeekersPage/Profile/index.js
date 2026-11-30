@@ -52,7 +52,6 @@ export default function JobSeekerProfile() {
 
   const { data: job_function } = useGetJobFunctionQuery();
   const { data: nation } = useGetNationsQuery();
-  console.log("job_function:", job_function);
   // Sử dụng refetchOnMountOrArgChange để đảm bảo dữ liệu luôn được refresh
   const {
     data: userInformation,
@@ -66,9 +65,6 @@ export default function JobSeekerProfile() {
       refetchOnMountOrArgChange: true,
     }
   );
-
-  // Debug API response
-  console.log("UserInformation response:", userInformation);
 
   // const [updateProfile, { isLoading: isUpdating }] = useUpdateProfileMutation();
   const [updateProfileImage, { isLoading: isUpdatingImage }] =
@@ -140,8 +136,6 @@ export default function JobSeekerProfile() {
   // Cập nhật form data khi có thông tin user - đảm bảo đưa cả birthday vào
   useEffect(() => {
     if (userInformation) {
-      console.log("Setting form data from user information:", userInformation);
-
       setUpdateProfileData({
         full_name: userInformation.full_name || "",
         title: userInformation.title || "",
@@ -178,6 +172,7 @@ export default function JobSeekerProfile() {
       }).unwrap();
       toast.success("Cập nhật công việc mong muốn thành công!");
       handleUpdateProfileSuccess();
+      return true;
     } catch (error) {
       console.error("Update expected job error:", error);
       toast.error("Cập nhật công việc mong muốn thất bại!");
@@ -194,6 +189,7 @@ export default function JobSeekerProfile() {
       }).unwrap();
       toast.success("Cập nhật thông tin thành công!");
       handleUpdateProfileSuccess();
+      return true;
     } catch (error) {
       console.error("Update profile error:", error);
       toast.error("Cập nhật thông tin thất bại!");
@@ -212,6 +208,7 @@ export default function JobSeekerProfile() {
       }).unwrap();
       toast.success("Cập nhật ảnh đại diện thành công!");
       handleUpdateProfileSuccess();
+      return true;
     } catch (error) {
       console.error("Update image error:", error);
       toast.error("Cập nhật ảnh đại diện thất bại!");
@@ -351,13 +348,15 @@ export default function JobSeekerProfile() {
                 alt="ProfilePicture"
               />
               <div className="mt-2">
-                <span
-                  className="badge bg-success"
+                <button
+                  type="button"
+                  className="badge bg-success border-0"
                   data-bs-toggle="modal"
                   data-bs-target="#updateImage"
+                  aria-label="Cập nhật ảnh đại diện"
                 >
-                  <i className="bi bi-camera"></i>
-                </span>
+                  <i className="bi bi-camera" aria-hidden="true"></i>
+                </button>
               </div>
             </div>
             <div className="col-md-10">

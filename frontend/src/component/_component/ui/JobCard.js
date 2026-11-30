@@ -2,7 +2,8 @@ import { formatDistanceToNow } from "date-fns";
 import { vi } from "date-fns/locale";
 import { NavLink } from "react-router-dom";
 import LoginModal from "./LoginModal.js";
-import { useDispatch, useSelector } from "react-redux";
+import { useId } from "react";
+import { useSelector } from "react-redux";
 
 // Hàm format số theo định dạng Việt Nam
 const formatNumberVN = (number) => {
@@ -26,8 +27,11 @@ const JobCard = ({
   handleRemoveSaveJob,
   icon = { added: "bi bi-bookmark-fill", noneadd: "bi bi-bookmark" },
   is_hide_icon,
+  loginModalId,
 }) => {
   const { user } = useSelector((state) => state.auth);
+  const cardId = useId().replace(/:/g, "");
+  const targetId = loginModalId ?? `job-card-login-${cardId}`;
   const getRelativeTimeString = (dateString) => {
     try {
       const date = new Date(dateString);
@@ -52,7 +56,7 @@ const JobCard = ({
   };
   return (
     <div className="card mb-3 shadow-sm job-card">
-      <LoginModal title="Bạn cần đăng nhập" />
+      {!loginModalId && !is_hide_icon && <LoginModal id={targetId} />}
       <div className="card-body">
         <div className="d-flex justify-content-between">
           <span className="text-success small fw-semibold">
@@ -62,23 +66,25 @@ const JobCard = ({
           {is_hide_icon ? (
             <i></i>
           ) : user?.role === 3 ? (
-            job?.is_saved ? (
-              <i
-                className={icon.added}
-                onClick={handleRemoveClick(job.job_id)}
-              ></i>
-            ) : (
-              <i
-                className="bi bi-bookmark"
-                onClick={handleSaveClick(job.job_id)}
-              ></i>
-            )
+            <button
+              type="button"
+              className="btn btn-sm py-0"
+              aria-label="Lưu việc làm"
+              aria-pressed={Boolean(job?.is_saved)}
+              onClick={job?.is_saved ? handleRemoveClick(job.job_id) : handleSaveClick(job.job_id)}
+            >
+              <i className={job?.is_saved ? icon.added : "bi bi-bookmark"} aria-hidden="true" />
+            </button>
           ) : (
-            <i
-              className="bi bi-bookmark"
+            <button
+              type="button"
+              className="btn btn-sm py-0"
+              aria-label="Lưu việc làm"
               data-bs-toggle="modal"
-              data-bs-target="#LoginModal"
-            ></i>
+              data-bs-target={`#${targetId}`}
+            >
+              <i className="bi bi-bookmark" aria-hidden="true" />
+            </button>
           )}
         </div>
         <div className="d-flex justify-content-start">

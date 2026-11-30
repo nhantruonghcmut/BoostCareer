@@ -1,3 +1,5 @@
+import { useId } from "react";
+
 const martialStatusOptions = ["Không yêu cầu", "Đã kết hôn", "Độc thân"];
 const workingTypeOptions = ["full-time", "part-time", "flexible"];
 
@@ -5,18 +7,18 @@ export default function JobRequirementsFields({
   newPost,
   setNewPost,
 }) {
+  const id = useId();
   return (
     <>
       <div className="row">
         <div className="col-md-6 mb-3">
-          <label htmlFor="startYear" className="form-label">
-            Độ tuổi
-          </label>
+          <span className="form-label">Độ tuổi</span>
           <div className="d-flex">
             <input
               type="number"
               className="form-control me-2"
               placeholder="Từ"
+              aria-label="Độ tuổi tối thiểu"
               min={18}
               value={newPost?.require_age_min}
               onChange={(e) =>
@@ -30,6 +32,7 @@ export default function JobRequirementsFields({
               type="number"
               className="form-control"
               placeholder="Đến"
+              aria-label="Độ tuổi tối đa"
               min={18}
               value={newPost?.require_age_max}
               onChange={(e) =>
@@ -42,13 +45,13 @@ export default function JobRequirementsFields({
           </div>
         </div>
         <div className="col-md-6 mb-3">
-          <label htmlFor="endYear" className="form-label">
+          <label htmlFor={`${id}-gender`} className="form-label">
             Giới tính
           </label>
           <select
             className="form-select"
-            id="field"
-            selected={newPost?.require_gender}
+            id={`${id}-gender`}
+            value={newPost?.require_gender ?? "Không yêu cầu"}
             onChange={(e) =>
               setNewPost({
                 ...newPost,
@@ -56,7 +59,7 @@ export default function JobRequirementsFields({
               })
             }
           >
-            <option value="Không yêu cầu" selected>
+            <option value="Không yêu cầu">
               Không yêu cầu
             </option>
             <option value="nam">Nam</option>
@@ -66,13 +69,13 @@ export default function JobRequirementsFields({
       </div>
       <div className="row">
         <div className="col-md-6 mb-3">
-          <label htmlFor="startYear" className="form-label">
+          <label htmlFor={`${id}-marital`} className="form-label">
             Tình trạng hôn nhân
           </label>
           <select
             className="form-select"
-            id="field"
-            selected={newPost?.require_marital_status}
+            id={`${id}-marital`}
+            value={newPost?.require_marital_status ?? "Không yêu cầu"}
             onChange={(e) =>
               setNewPost({
                 ...newPost,
@@ -88,13 +91,13 @@ export default function JobRequirementsFields({
           </select>
         </div>
         <div className="col-md-6 mb-3">
-          <label htmlFor="endYear" className="form-label">
+          <label htmlFor={`${id}-work-type`} className="form-label">
             Loại hình làm việc
           </label>
           <select
             className="form-select"
-            id="field"
-            selected={newPost?.working_type}
+            id={`${id}-work-type`}
+            value={newPost?.working_type ?? "full-time"}
             onChange={(e) =>
               setNewPost({ ...newPost, working_type: e.target.value })
             }

@@ -1,3 +1,4 @@
+import { Modal } from "bootstrap/dist/js/bootstrap.bundle.min.js";
 import { configureStore } from "@reduxjs/toolkit";
 import { fireEvent, queryHelpers, render, screen, waitFor, within } from "@testing-library/react";
 import { Provider } from "react-redux";
@@ -21,6 +22,10 @@ jest.mock("../../../redux_toolkit/jobseekerApi.js", () => ({
   useGetItemProfileQuery: jest.fn(),
   useUpdateItemProfileMutation: jest.fn(),
   useUpdateProfileImageMutation: jest.fn(),
+}));
+
+jest.mock("bootstrap/dist/js/bootstrap.bundle.min.js", () => ({
+  Modal: { getInstance: jest.fn() },
 }));
 
 jest.mock("react-toastify", () => ({
@@ -48,6 +53,7 @@ const profile = {
 const refetch = jest.fn();
 const updateItem = jest.fn();
 const updateImage = jest.fn();
+const hideDialog = jest.fn();
 
 function renderProfile() {
   const auth = { isLogin: true, user: { id: 42 } };
@@ -74,6 +80,7 @@ const updateButton = (id) => within(getDialog(id)).getByText("Cập nhật", { s
 
 beforeEach(() => {
   jest.clearAllMocks();
+  Modal.getInstance.mockReturnValue({ hide: hideDialog });
   useGetItemProfileQuery.mockImplementation(({ type }) => (
     type === "Basic" ? { data: profile, refetch } : { data: [] }
   ));
@@ -92,9 +99,19 @@ test("keeps the dialog targets and switches between CV routes", () => {
 
     const dialog = getDialog(id);
     expect(dialog).toHaveClass("modal", "fade");
-    expect(dialog).toHaveAttribute("aria-labelledby", "modalTitle");
-    expect(within(dialog).getByRole("button", { name: "Hủy" })).toHaveAttribute("data-bs-dismiss", "modal");
+    expect(dialog).toHaveAttribute("aria-labelledby", `${id}-title`);
+    expect(queryHelpers.queryByAttribute("id", dialog, `${id}-title`)).toHaveClass("modal-title");
+    expect(within(dialog).getByText("Hủy", { selector: "button" })).toHaveAttribute("data-bs-dismiss", "modal");
+    expect(updateButton(id)).not.toHaveAttribute("data-bs-dismiss");
   }
+
+  expect(screen.getByRole("button", { name: "Cập nhật ảnh đại diện" })).toHaveAttribute("data-bs-target", "#updateImage");
+  const basicFields = within(getDialog("updateProfile"));
+  expect(basicFields.getByLabelText("Cấp bậc hiện tại")).toHaveValue("1");
+  expect(basicFields.getByLabelText("Giới tính")).toHaveValue("male");
+  expect(basicFields.getByLabelText("Ngành nghề hiện tại")).toHaveValue("2");
+  expect(basicFields.getByLabelText("Quốc tịch")).toHaveValue("84");
+  expect(basicFields.getByLabelText("Tình trạng hôn nhân")).toHaveValue("Độc thân");
 
   const builtIn = screen.getByRole("link", { name: "Hồ sơ với Boost Career" });
   const attached = screen.getByRole("link", { name: "Hồ sơ đính kèm" });
@@ -141,6 +158,8 @@ test("prefills and validates basic profile fields before updating", async () => 
   });
   await waitFor(() => expect(refetch).toHaveBeenCalledTimes(1));
   expect(toast.success).toHaveBeenCalledWith("Cập nhật thông tin thành công!");
+  await waitFor(() => expect(hideDialog).toHaveBeenCalledTimes(1));
+  expect(Modal.getInstance).toHaveBeenCalledWith(getDialog("updateProfile"));
 });
 
 test("keeps the expected-job draft on cancellation and reports failed saves", async () => {
@@ -150,7 +169,7 @@ test("keeps the expected-job draft on cancellation and reports failed saves", as
   const dialog = within(getDialog("expectedJob"));
   const salary = dialog.getByLabelText("Mức lương mong muốn (VNĐ)");
   fireEvent.change(salary, { target: { value: "8000000" } });
-  fireEvent.click(dialog.getByRole("button", { name: "Hủy" }));
+  fireEvent.click(dialog.getByText("Hủy", { selector: "button" }));
   expect(updateItem).not.toHaveBeenCalled();
   expect(salary).toHaveValue(8000000);
 
@@ -161,6 +180,7 @@ test("keeps the expected-job draft on cancellation and reports failed saves", as
   });
   await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Cập nhật công việc mong muốn thất bại!"));
   expect(refetch).not.toHaveBeenCalled();
+  expect(hideDialog).not.toHaveBeenCalled();
 });
 
 test("requires a selected avatar and passes the file to the existing mutation", async () => {

@@ -8,23 +8,30 @@ const sortOptions = [
 ];
 
 export default function JobSearchResults({
-  pageSize,
   totalCount,
   sortBy,
   onSortChange,
   isLoading,
+  isError,
+  onRetry,
+  loginModalId,
   processedJobs,
   handleSaveJob,
   handleRemoveSaveJob,
 }) {
   return (
     <>
-      <div className="d-flex justify-content-between align-items-center mb-3">
-        <div className="text-muted small">Hiển thị {Math.min(pageSize, totalCount)} trên tổng số {totalCount} kết quả</div>
+      <div className="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+        {!isLoading && !isError && (
+          <div className="text-muted small" role="status">
+            Hiển thị {processedJobs.length} trên tổng số {totalCount} kết quả
+          </div>
+        )}
         <select
-          className="form-select form-select-sm w-auto"
+          className="form-select form-select-sm w-auto mw-100"
+          aria-label="Sắp xếp việc làm"
           onChange={(e) => onSortChange(e.target.value)}
-          value={sortBy || ""}
+          value={sortBy || "date_post"}
         >
           {sortOptions.map((sort) => (
             <option key={sort.value} value={sort.value}>
@@ -34,11 +41,16 @@ export default function JobSearchResults({
         </select>
       </div>
       {isLoading ? (
-        <div className="text-center py-5">
-          <div className="spinner-border text-primary" role="status">
-            <span className="visually-hidden">Loading...</span>
-          </div>
+        <div className="text-center py-5" role="status">
+          <div className="spinner-border text-primary" aria-hidden="true" />
           <p className="mt-2">Đang tải danh sách việc làm...</p>
+        </div>
+      ) : isError ? (
+        <div className="alert alert-danger" role="alert">
+          Không thể tải danh sách việc làm.
+          <button type="button" className="btn btn-sm btn-outline-danger ms-2" onClick={onRetry}>
+            Thử lại
+          </button>
         </div>
       ) : processedJobs.length === 0 ? (
         <div className="alert alert-info">
@@ -54,10 +66,11 @@ export default function JobSearchResults({
           </div>
         </div>
       ) : (
-        processedJobs.map((job, index) => (
+        processedJobs.map((job) => (
           <JobCard
             job={job}
-            key={index}
+            key={job.job_id}
+            loginModalId={loginModalId}
             handleSaveJob={handleSaveJob}
             handleRemoveSaveJob={handleRemoveSaveJob}
           />

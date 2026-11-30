@@ -1,176 +1,62 @@
-import React, { useState, useEffect } from "react";
-import { useNavigate, NavLink } from "react-router-dom";
-import { useDispatch, useSelector } from "react-redux";
-import {
- loginUser
-} from "../../../redux_toolkit/AuthSlice.js";
+import { useEffect, useId, useRef } from "react";
+import { Modal } from "bootstrap/dist/js/bootstrap.bundle.min.js";
+import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
-import { validateField } from "../../../utils/validateField";
+import LoginForm from "../../AuthPage/LoginForm";
 
-const LoginModal = ({ title }) => {
-  const dispatch = useDispatch();
+export default function LoginModal({ id = "LoginModal", title = "Bạn cần đăng nhập" }) {
+  const dialog = useRef(null);
+  const titleId = useId();
   const navigate = useNavigate();
 
-  const { isLogin, loading } = useSelector((state) => state.auth);
-
-  const [dataLogin, setDataLogin] = useState({
-    username: "",
-    password: "",
-  });
-
-  const [errors, setErrors] = useState({
-    username: "",
-    password: "",
-  });
-
-  const [formValid, setFormValid] = useState(false);
-
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setDataLogin((prev) => ({ ...prev, [name]: value }));
-  };
-
-  const handleBlur = (e) => {
-    const { name, value } = e.target;
-    const error = validateField(name, value); // Validate each field
-    setErrors((prev) => ({ ...prev, [name]: error })); // Update error state
-  };
-
-  const submitLogin = async (e) => {
-    e.preventDefault();
-
-    let newErrors = {};
-    let hasError = false;
-
-    // Validate both username and password
-    Object.keys(dataLogin).forEach((key) => {
-      const error = validateField(key, dataLogin[key]);
-      if (error) {
-        hasError = true;
-      }
-      newErrors[key] = error;
-    });
-
-    setErrors(newErrors);
-
-    if (hasError) {
-      return; // Prevent submission if there are validation errors
-    }
-
-    try {
-          const result = await dispatch(loginUser(dataLogin)).unwrap();
-          if (result.success) {
-          // const modalElement = document.getElementById('LoginModal');
-          // const modalInstance = bootstrap.Modal.getInstance(modalElement);
-          // modalInstance.hide();
-          toast.success("Đăng nhập thành công");
-          }
-        } catch (error) {
-          // Error handling already done in the thunk
-          console.error("Login failed:", error);
-        }
-  };
-
   useEffect(() => {
-    // Enable submit button if no errors and fields are filled
-    const allFieldsFilled = Object.values(dataLogin).every(
-      (val) => val.trim() !== ""
-    );
-    const noErrors = Object.values(errors).every((err) => err === "");
-    setFormValid(allFieldsFilled && noErrors);
-  }, [dataLogin, errors]);
+    const element = dialog.current;
+    return () => {
+      if (element) Modal.getInstance(element)?.hide();
+    };
+  }, []);
+
+  const handleSuccess = () => {
+    if (dialog.current) Modal.getInstance(dialog.current)?.hide();
+    toast.success("Đăng nhập thành công");
+  };
+
+  const handleRegister = (event) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const element = dialog.current;
+    const modal = element && Modal.getInstance(element);
+    if (!modal || !element.classList.contains("show")) return;
+
+    event.preventDefault();
+    element.addEventListener("hidden.bs.modal", () => navigate("/register"), { once: true });
+    modal.hide();
+  };
 
   return (
     <div
       className="modal fade"
-      id="LoginModal"
+      id={id}
+      ref={dialog}
       tabIndex={-1}
-      aria-labelledby="modalTitle"
+      aria-labelledby={titleId}
       aria-hidden="true"
     >
-      <div
-        className="modal-dialog modal-lg card shadow-lg w-100"
-        style={{ maxWidth: 480 }}
-      >
-        <div className="modal-content">
+      <div className="modal-dialog modal-dialog-centered" style={{ maxWidth: 480 }}>
+        <div className="modal-content shadow-lg">
           <div className="modal-header">
-            <h5 className="modal-title card-title h3" id="modalTitle">
-              {title ? title : "Đổi mật khẩu"}
-            </h5>
+            <h5 className="modal-title h3" id={titleId}>{title}</h5>
             <button
               type="button"
               className="btn-close"
               data-bs-dismiss="modal"
-              aria-label="Close"
+              aria-label="Đóng"
             />
           </div>
           <div className="modal-body">
-            <form onSubmit={submitLogin}>
-              <div className="mb-4">
-                <label htmlFor="email" className="form-label text-muted">
-                  Tên đăng nhập
-                </label>
-                <input
-                  type="text"
-                  className="form-control"
-                  id="username"
-                  name="username"
-                  placeholder="Tên đăng nhập"
-                  value={dataLogin.username}
-                  onChange={handleChange}
-                  onBlur={handleBlur}
-                  required
-                />
-                {errors.username && (
-                  <div className="alert alert-danger mt-2">
-                    {errors.username}
-                  </div>
-                )}
-              </div>
-              <div className="mb-4">
-                <label htmlFor="password" className="form-label text-muted">
-                  Mật khẩu
-                </label>
-                <input
-                  type="password"
-                  className="form-control"
-                  id="password"
-                  name="password"
-                  placeholder="Mật khẩu"
-                  value={dataLogin.password}
-                  onChange={handleChange}
-                  onBlur={handleBlur}
-                  required
-                />
-                {errors.password && (
-                  <div className="alert alert-danger mt-2">
-                    {errors.password}
-                  </div>
-                )}
-              </div>
-              <div className="d-grid">
-                <button
-                  data-bs-dismiss="modal"
-                  type="submit"
-                  className="btn btn-dark btn-lg"
-                  disabled={loading || !formValid}
-                >
-                  {loading ? "Đang xử lý..." : "Đăng nhập"}
-                </button>
-              </div>
-              <p className="text-center text-muted mt-4">
-                Bạn chưa có tài khoản?
-                <NavLink to="/register" className="text-decoration-none">
-                  Đăng ký
-                </NavLink>
-                .
-              </p>
-            </form>
+            <LoginForm onSuccess={handleSuccess} onRegister={handleRegister} />
           </div>
         </div>
       </div>
     </div>
   );
-};
-
-export default LoginModal;
+}

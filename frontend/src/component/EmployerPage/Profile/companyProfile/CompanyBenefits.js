@@ -41,7 +41,6 @@ export function useCompanyBenefitForm({
           benefit_value: newBenefit.benefit_value,
         },
       }).unwrap();
-      setIsAddingBenefit(false);
       if (response.success) {
         setNewBenefit({
           benefit_id: "",
@@ -55,6 +54,8 @@ export function useCompanyBenefitForm({
     } catch (error) {
       console.error("Failed to add benefit:", error);
       toast.error("Thêm phúc lợi thất bại");
+    } finally {
+      setIsAddingBenefit(false);
     }
   };
 
@@ -79,7 +80,6 @@ export function useCompanyBenefitForm({
           benefit_value: editBenefit.benefit_value,
         },
       }).unwrap();
-      setIsUpdatingBenefit(false);
       if (result.success) {
         setEditBenefit(null);
         toast.success("Cập nhật phúc lợi thành công");
@@ -90,6 +90,8 @@ export function useCompanyBenefitForm({
     } catch (error) {
       console.error("Failed to update benefit:", error);
       toast.error("Cập nhật phúc lợi thất bại");
+    } finally {
+      setIsUpdatingBenefit(false);
     }
   };
 
@@ -101,13 +103,12 @@ export function useCompanyBenefitForm({
         return;
       }
 
-      setIsDeletingBenefit(true);
       if (window.confirm("Bạn có chắc chắn muốn xóa phúc lợi này không?")) {
+        setIsDeletingBenefit(true);
         const response = await deleteCompanyInfo({
           id: benefitId,
           type: "company_benefit",
         }).unwrap();
-        setIsDeletingBenefit(false);
         if (response.success) {
           toast.success("Xóa phúc lợi thành công");
           refetch(); // Refresh benefits list
@@ -118,6 +119,8 @@ export function useCompanyBenefitForm({
     } catch (error) {
       console.error("Failed to delete benefit:", error);
       toast.error("Xóa phúc lợi thất bại");
+    } finally {
+      setIsDeletingBenefit(false);
     }
   };
 

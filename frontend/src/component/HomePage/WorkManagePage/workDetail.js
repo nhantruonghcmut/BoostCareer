@@ -22,6 +22,8 @@ import JobHeader from "./detail/JobHeader";
 import JobInformation from "./detail/JobInformation";
 import JobSidebar from "./detail/JobSidebar";
 
+const LOGIN_MODAL_ID = "job-detail-login";
+
 export default function WorkDetail() {
   const { user } = useSelector((state) => state.auth);
   const { id } = useParams();
@@ -29,15 +31,15 @@ export default function WorkDetail() {
   const [addJobSaving] = useAddJobSavingMutation();
   const [deleteJobSaving] = useDeleteJobSavingMutation();
 
-  const { data: postDetail } = useGetJobDetailQuery(id, {
-    refetchOnMountOrArgChange: true,
-  });
-  const skipUserQueries = !user?.id;
-  const jobApplyResult = useGetJobApplyQuery(undefined, { skip: skipUserQueries });
-  const jobSavingResult = useGetJobsavingQuery(undefined, { skip: skipUserQueries });
-  const aiScoreResult = useGetAI_scoreQuery({ job_id: id }, { skip: skipUserQueries });
+  const detailResult = useGetJobDetailQuery(id, { refetchOnMountOrArgChange: true });
+  const postDetail = detailResult.currentData;
+  const isJobseeker = user?.role === 3 && Boolean(user.id);
+  const queryOptions = { skip: !isJobseeker };
+  const jobApplyResult = useGetJobApplyQuery(undefined, queryOptions);
+  const jobSavingResult = useGetJobsavingQuery(undefined, queryOptions);
+  const aiScoreResult = useGetAI_scoreQuery({ job_id: id }, queryOptions);
   const aiAnalyzeResult = useGetAI_AnalyzeQuery({ job_id: id }, {
-    skip: skipUserQueries,
+    ...queryOptions,
     pollingInterval: 0,
     refetchOnMountOrArgChange: true,
     refetchOnReconnect: true,
@@ -46,30 +48,21 @@ export default function WorkDetail() {
 
   const jobApply = jobApplyResult.data || [];
   const jobSaving = jobSavingResult.data || [];
-  const aiScore = aiScoreResult.data || 0;
-  const relatedJobs = relatedJobsResult.data || [];
-  const isLoadingRelatedJobs = relatedJobsResult.isLoading;
-  const isLoadingAiAnalyze = aiAnalyzeResult.isLoading;
-  const aiAnalyzeError = aiAnalyzeResult.error;
+  const aiScore = aiScoreResult.currentData;
+  const analysisData = aiAnalyzeResult.currentData;
+  const isLoadingAiAnalyze = aiAnalyzeResult.isLoading || (aiAnalyzeResult.isFetching && !analysisData);
 
+  const saved = Array.isArray(jobSaving) && jobSaving.some(({ job_id }) => job_id === postDetail?.job_id);
+  const applied = Array.isArray(jobApply) && jobApply.some(({ job_id }) => job_id === postDetail?.job_id);
   const [showAnalysisModal, setShowAnalysisModal] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const [applied, setApplied] = useState(false);
-  const [analysisData, setAnalysisData] = useState(aiAnalyzeResult.data || {});
-  const [isAnalysisLoading, setIsAnalysisLoading] = useState(false);
 
-  const handleOpenAnalysisModal = () => {
-    setIsAnalysisLoading(isLoadingAiAnalyze);
-    setShowAnalysisModal(true);
-  };
-
-  const handleCloseAnalysisModal = () => {
+  useEffect(() => {
     setShowAnalysisModal(false);
-  };
+  }, [id, isJobseeker]);
 
   const handleSaveJob = async () => {
     try {
-      if (user?.role === 3) {
+      if (isJobseeker) {
         // Check if jobSaving is an array before using .some()
         if (
           Array.isArray(jobSaving) &&
@@ -97,7 +90,7 @@ export default function WorkDetail() {
 
   const handleDeleteJobSaving = async () => {
     try {
-      if (user?.role === 3) {
+      if (isJobseeker) {
         // Check if jobSaving is an array before using .some()
         if (
           !Array.isArray(jobSaving) ||
@@ -125,7 +118,7 @@ export default function WorkDetail() {
 
   const handleApplyJob = async () => {
     try {
-      if (user?.role === 3) {
+      if (isJobseeker) {
         if (
           !Array.isArray(jobApply) ||
           jobApply?.some((item) => item.job_id === postDetail?.job_id)
@@ -151,48 +144,24 @@ export default function WorkDetail() {
   };
 
 
-  useEffect(() => {
-    if (user?.role === 3 && postDetail) {
-      const isSaved = Array.isArray(jobSaving) &&
-        jobSaving.some((item) => item.job_id === postDetail?.job_id);
-      if (saved !== isSaved) setSaved(isSaved);
-
-      const isApplied = Array.isArray(jobApply) &&
-        jobApply.some((item) => item.job_id === postDetail?.job_id);
-      if (applied !== isApplied) setApplied(isApplied);
-    }
-  }, [user, jobSaving, jobApply, postDetail]);
-
-  useEffect(() => {
-    // Cập nhật dữ liệu phân tích khi nhận được từ API
-    if (aiAnalyzeResult.data && (JSON.stringify(analysisData) !== JSON.stringify(aiAnalyzeResult.data))) {
-      setAnalysisData(aiAnalyzeResult.data);
-    }
-
-    // Cập nhật trạng thái loading
-    setIsAnalysisLoading(isLoadingAiAnalyze);
-
-    // Hiển thị thông báo lỗi nếu có
-    if (aiAnalyzeError) {
-      console.error("Lỗi khi lấy phân tích AI:", aiAnalyzeError);
-    }
-
-  }, [aiAnalyzeResult.data, isLoadingAiAnalyze, aiAnalyzeError]);
+  const isLoadingDetail = detailResult.isLoading || (detailResult.isFetching && !postDetail);
 
   return (
     <>
-      <LoginModal />
-      <AIAnalysisModal
-        show={showAnalysisModal}
-        handleClose={handleCloseAnalysisModal}
-        analyze={analysisData}
-        score={aiScore}
-        isLoading={isAnalysisLoading}
-        error={aiAnalyzeError}
-      />
+      <LoginModal id={LOGIN_MODAL_ID} title="Bạn cần đăng nhập" />
+      {isJobseeker && (
+        <AIAnalysisModal
+          show={showAnalysisModal}
+          handleClose={() => setShowAnalysisModal(false)}
+          analyze={analysisData}
+          score={aiScore}
+          isLoading={isLoadingAiAnalyze}
+          error={aiAnalyzeResult.error}
+        />
+      )}
       <TitleComponent title={"Chi Tiết Việc Làm"} description={""} />
       <div className="container my-5">
-        <nav aria-label="breadcrumb mt-3">
+        <nav aria-label="Đường dẫn điều hướng">
           <ol className="breadcrumb">
             <li className="breadcrumb-item">
               <NavLink to="/">Trang chủ</NavLink>
@@ -206,36 +175,63 @@ export default function WorkDetail() {
           </ol>
         </nav>
 
-        <div className="row">
-          {/* Left Column */}
-          <div className="col-lg-8 mb-4">
-            <div className="card">
-              <div className="card-body">
-                <JobHeader
-                  postDetail={postDetail}
-                  isJobseeker={user?.role === 3}
-                  applied={applied}
-                  saved={saved}
-                  onApply={handleApplyJob}
-                  onSave={handleSaveJob}
-                  onUnsave={handleDeleteJobSaving}
-                  aiScore={aiScore}
-                  onOpenAnalysis={handleOpenAnalysisModal}
-                  loadingAnalysis={isLoadingAiAnalyze}
-                />
-                <hr />
-                <JobInformation postDetail={postDetail} />
+        {isLoadingDetail ? (
+          <div className="text-center py-5" role="status">
+            <div className="spinner-border text-primary" aria-hidden="true" />
+            <p className="mt-2 mb-0">Đang tải chi tiết việc làm...</p>
+          </div>
+        ) : detailResult.isError || !postDetail ? (
+          <div className="alert alert-warning" role="alert">
+            {detailResult.error?.status === 404 || !detailResult.isError ? (
+              <>Không tìm thấy công việc.{" "}<NavLink to="/post">Danh sách việc làm</NavLink></>
+            ) : (
+              <>
+                Không thể tải chi tiết việc làm.
+                <button
+                  type="button"
+                  className="btn btn-sm btn-outline-dark ms-2"
+                  onClick={detailResult.refetch}
+                >
+                  Thử lại
+                </button>
+              </>
+            )}
+          </div>
+        ) : (
+          <div className="row">
+            <div className="col-lg-8 mb-4">
+              <div className="card">
+                <div className="card-body">
+                  <JobHeader
+                    postDetail={postDetail}
+                    isSignedIn={Boolean(user?.id)}
+                    isJobseeker={isJobseeker}
+                    loginModalId={LOGIN_MODAL_ID}
+                    applied={applied}
+                    saved={saved}
+                    onApply={handleApplyJob}
+                    onSave={handleSaveJob}
+                    onUnsave={handleDeleteJobSaving}
+                    aiScore={aiScore}
+                    onOpenAnalysis={() => setShowAnalysisModal(true)}
+                    loadingAnalysis={isLoadingAiAnalyze}
+                  />
+                  <hr />
+                  <JobInformation postDetail={postDetail} />
+                </div>
               </div>
             </div>
-          </div>
 
-          {/* Right Column */}
-          <JobSidebar
-            postDetail={postDetail}
-            isLoadingRelatedJobs={isLoadingRelatedJobs}
-            relatedJobs={relatedJobs}
-          />
-        </div>
+            <JobSidebar
+              postDetail={postDetail}
+              relatedJobs={relatedJobsResult.currentData || []}
+              loadingRelatedJobs={relatedJobsResult.isLoading ||
+                (relatedJobsResult.isFetching && !relatedJobsResult.currentData)}
+              relatedJobsError={relatedJobsResult.isError}
+              onRetryRelatedJobs={relatedJobsResult.refetch}
+            />
+          </div>
+        )}
       </div>
     </>
   );

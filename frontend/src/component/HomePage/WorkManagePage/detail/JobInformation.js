@@ -6,6 +6,7 @@ function JobFact({ icon, label, children }) {
     <div className="d-flex align-items-center mb-2">
       <i
         className={`fa ${icon} fa-lg text-primary me-3 mt-1 ms-2`}
+        aria-hidden="true"
         style={{ width: 21.33 }}
       ></i>
       <div>
@@ -20,10 +21,10 @@ export default function JobInformation({ postDetail }) {
   return (
     <>
       <h5 className="mt-3">Mô tả công việc</h5>
-      <ul>
+      <ul className="list-unstyled">
         {postDetail?.describle
           ?.split("%00endl")
-          .map((item, index) => item ? <p key={index} className="mb-2">{item}</p> : null)}
+          .map((item, index) => item ? <li key={index} className="mb-2">{item}</li> : null)}
       </ul>
 
       <h5 className="mt-3">Thông tin việc làm</h5>
@@ -55,7 +56,7 @@ export default function JobInformation({ postDetail }) {
           {postDetail?.job_level_name || "Không yêu cầu"}
         </JobFact>
         <JobFact icon="fa-language" label="Ngôn ngữ">
-          {postDetail?.languages.length > 0
+          {postDetail?.languages?.length > 0
             ? postDetail.languages.map((item) => (
                 <span key={item.language_id}>{item.language_name}{" "}</span>
               ))
@@ -75,11 +76,11 @@ export default function JobInformation({ postDetail }) {
       {postDetail?.more_requirements && (
         <>
           <h5 className="mt-3">Yêu cầu ứng viên</h5>
-          <ul>
+          <ul className="list-unstyled">
             {postDetail.more_requirements
               .split("%00endl")
               .map(
-                (item, index) => item && <p key={index} className="mb-2">{item}</p>
+                (item, index) => item && <li key={index} className="mb-2">{item}</li>
               )}
           </ul>
         </>
@@ -117,7 +118,7 @@ export default function JobInformation({ postDetail }) {
 
       <h5 className="mt-3">Chứng chỉ: </h5>
       <div className="d-flex flex-column gap-3">
-        {postDetail?.certification.length > 0
+        {postDetail?.certification?.length > 0
           ? postDetail.certification
               ?.slice() // Create a copy of the array to avoid mutating the original
               .sort(
@@ -142,7 +143,7 @@ export default function JobInformation({ postDetail }) {
 
       <h5 className="mt-3">Từ khóa:</h5>
       <div>
-        {postDetail?.job_skills.length > 0
+        {postDetail?.job_skills?.length > 0
           ? postDetail.job_skills
               ?.slice() // Create a copy of the array to avoid mutating the original
               .sort(

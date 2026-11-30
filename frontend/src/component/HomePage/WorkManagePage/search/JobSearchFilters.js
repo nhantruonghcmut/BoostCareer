@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { toast } from "react-toastify";
 
 // Thêm các hàm tiện ích để chuyển đổi giữa giá trị thực và giá trị logarit
@@ -39,11 +39,11 @@ const jobTypes = [
   { id: 2, name: "Bán thời gian", value: "part-time" },
 ];
 const experienceOptions = [
-  { id: 1, name: "Dưới 1 năm", value: 0 },
-  { id: 2, name: "Từ 1 đến 3 năm", value: 1 },
-  { id: 3, name: "Từ 3-5 năm", value: 2 },
-  { id: 4, name: "Trên 5 năm", value: 3 },
-  { id: 5, name: "Trên 10 năm", value: 4 },
+  { id: 1, name: "Dưới 1 năm", value: 1 },
+  { id: 2, name: "Từ 1 đến 3 năm", value: 2 },
+  { id: 3, name: "Từ 3-5 năm", value: 3 },
+  { id: 4, name: "Trên 5 năm", value: 4 },
+  { id: 5, name: "Trên 10 năm", value: 5 },
 ];
 
 export default function JobSearchFilters({
@@ -56,14 +56,12 @@ export default function JobSearchFilters({
   levels,
   tags,
 }) {
-  const initialMaxSalary = 5000000;
   const [skillInput, setSkillInput] = useState("");
   const [filteredSkills, setFilteredSkills] = useState([]);
 
-  const [sliderValue, setSliderValue] = useState(
-    salaryToSliderValue(initialMaxSalary)
-  );
-  const [displaySalary, setDisplaySalary] = useState(initialMaxSalary);
+  const displaySalary = tempFilter.salary_expect || minSalary;
+  const [sliderValue, setSliderValue] = useState(() => salaryToSliderValue(displaySalary));
+  const salaryLabel = `${(displaySalary / 1000000).toFixed(1)} triệu`;
 
   // Cập nhật hàm handleSkillToggle chỉ để thêm/xóa kỹ năng, không cần liên kết với URL
   const handleSkillToggle = (skillId) => {
@@ -118,16 +116,22 @@ export default function JobSearchFilters({
     const salary = sliderValueToSalary(value);
 
     setSliderValue(value);
-    setDisplaySalary(salary);
-    setTempFilter({ ...tempFilter, salary_expect: salary });
+    setTempFilter((previous) => ({ ...previous, salary_expect: salary }));
   };
 
   return (
     <div className="col-lg-3 mb-4 ">
-      <div className="p-3 border rounded shadow-sm bg-light">
-        <h6 className="fw-bold mb-3">Tìm kiếm theo chức danh</h6>
+      <form
+        className="p-3 border rounded shadow-sm bg-light"
+        onSubmit={(event) => {
+          event.preventDefault();
+          applyFilters();
+        }}
+      >
+        <label htmlFor="job-search-title" className="d-block fw-bold mb-3">Tìm kiếm theo chức danh</label>
         <div className="input-group mb-3">
           <input
+            id="job-search-title"
             className="form-control"
             placeholder="Tên công việc bạn muốn tìm kiếm"
             value={tempFilter.title}
@@ -137,22 +141,18 @@ export default function JobSearchFilters({
                 title: e.target.value,
               })
             }
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                applyFilters();
-              }
-            }}
           />
           <button
             className="btn btn-outline-success"
-            type="button"
-            onClick={applyFilters}
+            type="submit"
+            aria-label="Tìm kiếm việc làm"
           >
-            <i className="bi bi-search"></i>
+            <i className="bi bi-search" aria-hidden="true"></i>
           </button>
         </div>
-        <h6 className="fw-bold mb-2">Tìm kiếm theo địa điểm làm việc</h6>
+        <label htmlFor="job-search-location" className="d-block fw-bold mb-2">Tìm kiếm theo địa điểm làm việc</label>
         <select
+          id="job-search-location"
           className="form-select mb-3"
           onChange={(e) =>
             setTempFilter({
@@ -169,8 +169,9 @@ export default function JobSearchFilters({
             </option>
           ))}
         </select>
-        <h6 className="fw-bold mb-2">Tìm kiếm theo lĩnh vực</h6>
+        <label htmlFor="job-search-industry" className="d-block fw-bold mb-2">Tìm kiếm theo lĩnh vực</label>
         <select
+          id="job-search-industry"
           className="form-select mb-3"
           onChange={(e) =>
             setTempFilter({
@@ -187,8 +188,9 @@ export default function JobSearchFilters({
             </option>
           ))}
         </select>
-        <h6 className="fw-bold mb-2">Tìm kiếm theo ngành nghề</h6>
+        <label htmlFor="job-search-function" className="d-block fw-bold mb-2">Tìm kiếm theo ngành nghề</label>
         <select
+          id="job-search-function"
           className="form-select mb-3"
           onChange={(e) =>
             setTempFilter({
@@ -205,10 +207,9 @@ export default function JobSearchFilters({
             </option>
           ))}
         </select>
-        <h6 className="fw-bold mb-2">
-          Tìm kiếm mức độ yêu cầu kinh nghiệm
-        </h6>
+        <label htmlFor="job-search-experience" className="d-block fw-bold mb-2">Tìm kiếm mức độ yêu cầu kinh nghiệm</label>
         <select
+          id="job-search-experience"
           className="form-select mb-3"
           onChange={(e) =>
             setTempFilter({
@@ -226,32 +227,35 @@ export default function JobSearchFilters({
           ))}
         </select>
 
-        <h6 className="fw-bold mt-3">Hình thức công việc</h6>
-        {jobTypes.map((type) => (
-          <div className="form-check mb-2" key={type.id}>
-            <input
-              className="form-check-input"
-              type="checkbox"
-              id={`jobtype-${type.id}`}
-              checked={tempFilter.working_type === type.value}
-              onChange={(e) => {
-                setTempFilter({
-                  ...tempFilter,
-                  working_type: e.target.checked ? type.value : "",
-                });
-              }}
-            />
-            <label
-              className="form-check-label"
-              htmlFor={`jobtype-${type.id}`}
-            >
-              {type.name}
-            </label>
-          </div>
-        ))}
+        <fieldset>
+          <legend className="h6 fw-bold mt-3">Hình thức công việc</legend>
+          {jobTypes.map((type) => (
+            <div className="form-check mb-2" key={type.id}>
+              <input
+                className="form-check-input"
+                type="checkbox"
+                id={`jobtype-${type.id}`}
+                checked={tempFilter.working_type === type.value}
+                onChange={(e) => {
+                  setTempFilter({
+                    ...tempFilter,
+                    working_type: e.target.checked ? type.value : "",
+                  });
+                }}
+              />
+              <label
+                className="form-check-label"
+                htmlFor={`jobtype-${type.id}`}
+              >
+                {type.name}
+              </label>
+            </div>
+          ))}
+        </fieldset>
 
-        <h6 className="fw-bold mt-3">Cấp bậc công việc</h6>
+        <label htmlFor="job-search-level" className="d-block fw-bold mt-3 mb-2">Cấp bậc công việc</label>
         <select
+          id="job-search-level"
           className="form-select mb-3"
           onChange={(e) =>
             setTempFilter({
@@ -269,15 +273,16 @@ export default function JobSearchFilters({
           ))}
         </select>
 
-        <h6 className="fw-bold mt-3">
+        <label htmlFor="job-search-skills" className="d-block fw-bold mt-3 mb-2">
           Kỹ năng công việc
-          <span className="text-muted fs-6 ms-2">
+          <span className="text-muted fs-6 ms-2" aria-hidden="true">
             ({tempFilter.skills.length}/3)
           </span>
-        </h6>
+        </label>
         <div className="mb-3">
           <div className="input-group mb-2">
             <input
+              id="job-search-skills"
               type="text"
               className="form-control form-control-sm"
               placeholder="Tìm kỹ năng..."
@@ -293,18 +298,18 @@ export default function JobSearchFilters({
               style={{ maxHeight: "150px", overflowY: "auto" }}
             >
               {filteredSkills.map((skill) => (
-                <div
+                <button
+                  type="button"
                   key={skill.tag_id}
-                  className="d-flex align-items-center py-1 border-bottom cursor-pointer"
+                  className="btn btn-sm btn-outline-secondary d-block w-100 text-start text-break mb-1"
                   onClick={() => {
                     handleSkillToggle(skill.tag_id);
                     setSkillInput("");
                     setFilteredSkills([]);
                   }}
-                  style={{ cursor: "pointer" }}
                 >
-                  <span>{skill.tags_content}</span>
-                </div>
+                  {skill.tags_content}
+                </button>
               ))}
             </div>
           )}
@@ -318,17 +323,21 @@ export default function JobSearchFilters({
             <div className="d-flex flex-wrap gap-1 mt-2">
               {tempFilter.skills.map((skillId) => {
                 const skill = tags?.find((s) => s.tag_id === skillId);
+                const name = skill?.tags_content || `Kỹ năng ID: ${skillId}`;
                 return (
                   <span
                     key={skillId}
-                    className="badge bg-success d-flex align-items-center"
+                    className="badge bg-success d-flex align-items-center text-wrap text-break mw-100"
                   >
-                    {skill?.tags_content || `Kỹ năng ID: ${skillId}`}
-                    <i
-                      className="bi bi-x-circle ms-1"
+                    {name}
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-success p-0 ms-1"
+                      aria-label={`Xóa kỹ năng ${name}`}
                       onClick={() => handleSkillToggle(skillId)}
-                      style={{ cursor: "pointer" }}
-                    ></i>
+                    >
+                      <i className="bi bi-x-circle" aria-hidden="true"></i>
+                    </button>
                   </span>
                 );
               })}
@@ -336,11 +345,16 @@ export default function JobSearchFilters({
           )}
         </div>
 
-        <h6 className="fw-bold mt-3">Mức lương mong muốn</h6>
-        <div className="mb-2 position-relative">
+        <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3 mb-2">
+          <label htmlFor="job-search-salary" className="fw-bold">Mức lương mong muốn</label>
+          <span className="badge bg-primary text-nowrap" aria-hidden="true">{salaryLabel}</span>
+        </div>
+        <div className="mb-2">
           <input
+            id="job-search-salary"
             type="range"
             className="form-range mb-2"
+            aria-valuetext={`${salaryLabel} VNĐ`}
             min="0"
             max="100"
             step="1"
@@ -352,27 +366,16 @@ export default function JobSearchFilters({
             <span>{(maxSalary / 1000000).toFixed(1)} triệu</span>
           </div>
 
-          {/* Tooltip hiển thị giá trị khi di chuyển thanh trượt - với định dạng tiền tệ */}
-          <div
-            className="position-absolute bg-primary text-white px-2 py-1 rounded small"
-            style={{
-              left: `${sliderValue}%`,
-              top: "-30px",
-              transform: "translateX(-50%)",
-              zIndex: 10,
-            }}
-          >
-            {(displaySalary / 1000000).toFixed(1)} triệu
-          </div>
+
         </div>
 
         <button
           className="btn btn-outline-success btn-sm mt-2 w-100"
-          onClick={applyFilters}
+          type="submit"
         >
           Áp dụng bộ lọc
         </button>
-      </div>
+      </form>
     </div>
   );
 }

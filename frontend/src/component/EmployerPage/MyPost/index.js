@@ -32,7 +32,6 @@ export default function EmployerPost() {
   const { data: edu } = useGetEducationQuery();
   const { data: lang } = useGetLanguagesQuery();
   const { data } = useGetJobByUserQuery();
-  console.log("data: ", data);
   const postsByUser = data?.jobs || [];
   const [isAddPost, setIsAddPost] = useState(true);
 
@@ -84,10 +83,7 @@ export default function EmployerPost() {
   };
 
   const handleAddPost = async () => {
-    // e.preventDefault(); // Ngăn chặn hành vi mặc định của form
-
     try {
-      console.log("newPost: ", newPost);
       const processedData = {
         ...newPost,
         require_skill: newPost.require_skill.map((skill) =>
@@ -99,12 +95,12 @@ export default function EmployerPost() {
         require_certification: newPost.require_certification || [],
       };
 
-      console.log("Dữ liệu đã xử lý:", processedData);
       const savePost = isAddPost ? postNewWork : editPostByUser;
       const response = await savePost(processedData);
       if (response?.data?.success) {
         toast.success(isAddPost ? "Thêm bài đăng thành công!" : "Cập nhật  bài đăng thành công!");
         setNewPost(resetSavedJobPostDraft(newPost));
+        return true;
       } else {
         toast.error(isAddPost ? "Thêm bài đăng thất bại!" : "Cập nhật bài đăng thất bại!");
       }
@@ -116,6 +112,7 @@ export default function EmployerPost() {
         toast.error("Cập nhật bài đăng thất bại!");
       }
     }
+    return false;
   };
 
   const [postID, setPostID] = useState(0);
@@ -221,8 +218,11 @@ export default function EmployerPost() {
             tags_content: s.skill_name,
           }))
         : [],
-      require_language: post.languages,
+      require_language: post.languages ?? [],
       working_time: post.working_time,
+      working_type: post.working_type ?? "full-time",
+      require_gender: post.require_gender ?? "Không yêu cầu",
+      require_marital_status: post.require_marital_status ?? "Không yêu cầu",
       require_age_min: post.require_age_min,
       require_age_max: post.require_age_max,
       address: post.address,

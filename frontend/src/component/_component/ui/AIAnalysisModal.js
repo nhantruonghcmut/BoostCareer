@@ -1,16 +1,16 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { Modal, Button, Spinner } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
 
 const AIAnalysisModal = ({ show, handleClose, score, analyze, isLoading, error }) => {
   const navigate = useNavigate();
+  const titleId = useId();
   // Default data if none provided
   const handleUpdateCV = () => {
     handleClose(); // Close the modal first
     navigate('/jobseeker/profile'); // Then navigate to profile page
   };
 
-  console.log("analysisData", analyze);
   return (
     <Modal 
       show={show} 
@@ -18,9 +18,10 @@ const AIAnalysisModal = ({ show, handleClose, score, analyze, isLoading, error }
       size="lg"
       centered
       className="ai-analysis-modal"
+      aria-labelledby={titleId}
     >
-      <Modal.Header closeButton>
-        <Modal.Title>
+      <Modal.Header closeButton closeLabel="Đóng">
+        <Modal.Title id={titleId}>
           <i className="bi bi-stars me-2 text-warning"></i>
           Phân tích độ phù hợp với công việc
         </Modal.Title>
@@ -30,7 +31,7 @@ const AIAnalysisModal = ({ show, handleClose, score, analyze, isLoading, error }
             {isLoading ? (
               <span>Đang tính toán điểm đánh giá <Spinner animation="border" size="sm" /></span>
             ) : (
-              <span>Điểm đánh giá độ phù hợp: {score ? score : "Chưa có dữ liệu"}%</span>
+              <span>Điểm đánh giá độ phù hợp: {score == null ? "Chưa có dữ liệu" : `${score}%`}</span>
             )}
           </h5>
           <p className="text-muted">Dựa trên phân tích CV của bạn và yêu cầu công việc</p>

@@ -32,7 +32,9 @@ const job = {
   date_expi: "2026-12-15T10:00:00",
   industry_id: 20,
   job_function_id: 1,
-  working_type: "full-time",
+  working_type: "part-time",
+  require_gender: "nữ",
+  require_marital_status: "Độc thân",
   quantity: 1,
   salary_min: 500000,
   salary_max: 1000000,
@@ -40,7 +42,7 @@ const job = {
   require_experience: 1,
   require_age_min: 18,
   require_age_max: 40,
-  more_requirements: "",
+  more_requirements: null,
   working_time: "Giờ hành chính",
   address: "Hà Nội",
   city_id: 1,
@@ -102,15 +104,36 @@ test("edits the selected post and submits requirement IDs", async () => {
 
   fireEvent.click(screen.getByText("Sửa"));
   expect(screen.getByLabelText("Tiêu đề bài đăng*")).toHaveValue(job.title);
+  expect(screen.getByLabelText("Giới tính")).toHaveValue(job.require_gender);
+  expect(screen.getByLabelText("Tình trạng hôn nhân")).toHaveValue(job.require_marital_status);
+  expect(screen.getByLabelText("Loại hình làm việc")).toHaveValue(job.working_type);
+  expect(screen.getByLabelText("Yêu cầu khác")).toHaveValue("");
   await act(async () => {
     fireEvent.click(screen.getByText("Cập nhật bài đăng", { selector: "button" }));
   });
 
   expect(updateJob).toHaveBeenCalledWith(expect.objectContaining({
     job_id: job.job_id,
+    working_type: job.working_type,
+    require_gender: job.require_gender,
+    require_marital_status: job.require_marital_status,
     require_skill: [12],
     require_language: [8],
   }));
+});
+
+test("a failed edit keeps the job draft available to retry", async () => {
+  const updateJob = jest.fn().mockResolvedValue({ data: { success: false } });
+  useUpdateJobMutation.mockReturnValue([updateJob]);
+  renderEmployerPost();
+
+  fireEvent.click(screen.getByRole("button", { name: "Sửa" }));
+  const submit = screen.getByText("Cập nhật bài đăng", { selector: "button" });
+  expect(submit).not.toHaveAttribute("data-bs-dismiss");
+  await act(async () => fireEvent.click(submit));
+  expect(updateJob).toHaveBeenCalledTimes(1);
+  expect(screen.getByLabelText("Tiêu đề bài đăng*")).toHaveValue(job.title);
+  expect(submit).toBeEnabled();
 });
 
 test("deletes the selected post after confirmation", async () => {

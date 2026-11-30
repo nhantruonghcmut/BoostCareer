@@ -30,12 +30,21 @@ const SidebarLayout = ({ data = [] }) => {
   return (
     <div className="d-flex" style={{ minHeight: "100vh" }}>
       <nav
+        aria-label="Điều hướng tài khoản"
         className={`sidebar d-flex flex-column flex-shrink-0 position-relative ${
           collapsed ? "collapsed" : ""
         }`}
       >
-        <button className="toggle-btn" onClick={toggleSidebar}>
+        <button
+          type="button"
+          className="toggle-btn"
+          aria-label={collapsed ? "Mở rộng điều hướng" : "Thu gọn điều hướng"}
+          aria-expanded={!collapsed}
+          aria-controls="account-navigation"
+          onClick={toggleSidebar}
+        >
           <i
+            aria-hidden="true"
             className={`bi ${
               collapsed ? "bi-chevron-right" : "bi-chevron-left"
             }`}
@@ -47,17 +56,17 @@ const SidebarLayout = ({ data = [] }) => {
           {/* <p className="text-muted small hide-on-collapse">Dashboard</p> */}
         </div>
 
-        <div className="nav flex-column">
+        <div id="account-navigation" className="nav flex-column">
           {data?.map((item, index) => (
             <NavLink
               to={item.path}
               key={index}
+              aria-label={item.title}
               className={`${
                 collapsed ? "sidebar-link-collapsed" : "sidebar-link"
               }  text-decoration-none p-3`}
-              activeclassname="active"
             >
-              <i className={`${item.icon} me-3`}>{""}</i>
+              <i className={`${item.icon} me-3`} aria-hidden="true" />
               <span className="hide-on-collapse">{item.title}</span>
             </NavLink>
           ))}

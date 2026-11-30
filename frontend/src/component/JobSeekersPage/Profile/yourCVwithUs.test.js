@@ -75,7 +75,7 @@ test.each([
   ["Tiếng Anh", "language", { language_id: 17 }],
 ])("canceling preserves %s and confirmation deletes the selected profile row", async (label, type, data) => {
   const { container } = render(<YourCVwithUs />);
-  const item = screen.getByText(label);
+  const item = screen.getByRole("button", { name: `Xóa ${label}` });
   const modal = within(container.querySelector("#confirmDeleteModal"));
 
   expect(item).toHaveAttribute("data-bs-target", "#confirmDeleteModal");

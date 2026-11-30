@@ -1,14 +1,11 @@
-import React, { useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import React from "react";
 import { useSelector } from "react-redux";
 import { useGetItemProfileQuery } from "../../redux_toolkit/jobseekerApi";
 import SidebarLayout from "../../component/_component/sidebar";
 
 export default function JobSeekerPage() {
   // Lấy thông tin user từ Redux store
-  const { isLogin, user } = useSelector((state) => state.auth);
-  console.log("User tại JobSeekerPage:", user);
-  const navigate = useNavigate();
+  const { user } = useSelector((state) => state.auth);
 
   const data = [
     {
@@ -44,17 +41,12 @@ export default function JobSeekerPage() {
   ];
 
   // Sử dụng skip để tránh gọi API khi chưa có user.id
-  const {
-    data: userInformation,
-    isLoading,
-    error,
-  } = useGetItemProfileQuery(
+  const { isLoading } = useGetItemProfileQuery(
     { type: "Basic"},
     {
       skip: !user?.id,
     }
   );
-  console.log("data tại JobSeekerPage:", userInformation);
 
   // Hiển thị loading khi đang tải dữ liệu
   if (isLoading) {

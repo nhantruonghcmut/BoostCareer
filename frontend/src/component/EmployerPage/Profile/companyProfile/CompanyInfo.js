@@ -4,7 +4,6 @@ import { toast } from "react-toastify";
 export function useCompanyInfoForm({ data, updateCompanyInfo, refetch }) {
   const [updateCompany, setUpdateCompany] = useState({
     company_name: "",
-    phone_number: "",
     scale_id: "",
     industry_id: "",
     describle: "",
@@ -15,7 +14,6 @@ export function useCompanyInfoForm({ data, updateCompanyInfo, refetch }) {
   // Update state when company data changes
   useEffect(() => {
     if (data) {
-      console.log("Company data:", data);
       setUpdateCompany({
         company_name: data.company_name || "",
         scale_id: data.scale_id || "",
@@ -73,7 +71,7 @@ export function useCompanyInfoForm({ data, updateCompanyInfo, refetch }) {
   };
 }
 
-export default function CompanyInfo({ form, industry, scale, isUpdating }) {
+export default function CompanyInfo({ form, industry, scale, isUpdating, phoneNumber }) {
   const {
     updateCompany,
     setUpdateCompany,
@@ -111,27 +109,16 @@ export default function CompanyInfo({ form, industry, scale, isUpdating }) {
 
         {/* Điện thoại */}
         <div className="col-md-6">
-          <label className="form-label fw-bold">
-            Điện thoại <span className="text-danger">*</span>
+          <label htmlFor="company-phone" className="form-label fw-bold">
+            Điện thoại
           </label>
           <input
-            type="number"
+            id="company-phone"
+            type="tel"
             className="form-control"
-            placeholder="Ví dụ: 0981868099"
-            value={updateCompany.phone_number}
-            disabled={true}
-            // onChange={(e) =>
-            //   setUpdateCompany({
-            //     ...updateCompany,
-            //     phone_number: e.target.value,
-            //   })
-            // }
+            value={phoneNumber ?? ""}
+            disabled
           />
-          {updateCompany.phone_number === "" && (
-            <div className="alert alert-danger mt-2">
-              <p>Số điện thoại không được để trống</p>
-            </div>
-          )}
         </div>
       </div>
 
@@ -208,11 +195,7 @@ export default function CompanyInfo({ form, industry, scale, isUpdating }) {
           className="btn btn-primary"
           onClick={handleUpdateCompanyInfo}
           disabled={
-            updateCompany.company_name !== "" &&
-            updateCompany.phone_number !== "" &&
-            updateCompany.industry_id !== ""
-              ? false
-              : true
+            isUpdating || updateCompany.company_name === "" || updateCompany.industry_id === ""
           }
         >
           {isUpdating ? "Đang cập nhật..." : "Cập nhật thông tin công ty"}

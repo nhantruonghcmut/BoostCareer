@@ -7,9 +7,11 @@ export default function JobSearchPagination({
   onNext,
   onPageChange,
 }) {
+  if (totalWorksPages < 2) return null;
+
   return (
-    <nav className="d-flex justify-content-center mt-4">
-      <ul className="pagination pagination-sm">
+    <nav className="d-flex justify-content-center mt-4" aria-label="Trang kết quả việc làm">
+      <ul className="pagination pagination-sm flex-wrap justify-content-center">
         {/* Nút Previous/Trước */}
         <li
           className={`page-item ${
@@ -17,10 +19,12 @@ export default function JobSearchPagination({
           }`}
         >
           <button
+            type="button"
             className="page-link"
+            disabled={activePage <= 1}
             onClick={onPrevious}
           >
-            <i className="bi bi-chevron-left small"></i> Trước
+            <i className="bi bi-chevron-left small" aria-hidden="true"></i> Trước
           </button>
         </li>
 
@@ -43,7 +47,9 @@ export default function JobSearchPagination({
                 }`}
               >
                 <button
+                  type="button"
                   className="page-link"
+                  aria-current={activePage === pageNumber ? "page" : undefined}
                   onClick={() => onPageChange(pageNumber)}
                 >
                   {pageNumber}
@@ -63,7 +69,7 @@ export default function JobSearchPagination({
                 key={`ellipsis-${pageNumber}`}
                 className="page-item disabled"
               >
-                <button className="page-link">...</button>
+                <span className="page-link" aria-hidden="true">...</span>
               </li>
             );
           }
@@ -78,10 +84,12 @@ export default function JobSearchPagination({
           }`}
         >
           <button
+            type="button"
             className="page-link"
+            disabled={activePage >= totalWorksPages}
             onClick={onNext}
           >
-            Tiếp <i className="bi bi-chevron-right small"></i>
+            Tiếp <i className="bi bi-chevron-right small" aria-hidden="true"></i>
           </button>
         </li>
       </ul>

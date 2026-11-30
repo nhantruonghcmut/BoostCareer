@@ -40,7 +40,6 @@ export default function JobLocationFields({
           id="work_location"
           name="work_location"
           value={newPost.work_location || ""}
-          selected={newPost?.work_location}
           onChange={(e) => {
             setNewPost({ ...newPost, work_location: e.target.value });
             handleBlurPost(e);
@@ -98,7 +97,7 @@ export default function JobLocationFields({
             id="more_requirements"
             name="more_requirements"
             placeholder="Nhập yêu cầu khác nếu có"
-            value={newPost.more_requirements.replace(/%00endl/g, "\n")}
+            value={(newPost.more_requirements ?? "").replace(/%00endl/g, "\n")}
             onChange={(e) =>
               setNewPost({
                 ...newPost,
