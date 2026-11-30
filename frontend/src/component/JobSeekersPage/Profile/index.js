@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { NavLink, Outlet } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { OverlayTrigger, Tooltip } from "react-bootstrap";
 import {
@@ -7,7 +7,6 @@ import {
   useGetLevelsQuery,
   useGetJobFunctionQuery,
   useGetNationsQuery,
-  useGetEducationQuery,
 } from "../../../redux_toolkit/CategoryApi.js";
 import formatDate from "../../../utils/formatDate.js";
 import {
@@ -19,6 +18,9 @@ import {
 } from "../../../redux_toolkit/jobseekerApi.js";
 import { toast } from "react-toastify";
 import { validateField } from "../../../utils/validateField";
+import AvatarDialog from "./profileDialogs/AvatarDialog";
+import BasicProfileDialog from "./profileDialogs/BasicProfileDialog";
+import ExpectedJobDialog from "./profileDialogs/ExpectedJobDialog";
 
 // Hàm chuyển đổi định dạng ngày tháng cho input date
 const formatDateForInput = (dateString) => {
@@ -37,11 +39,7 @@ const formatDateForInput = (dateString) => {
 };
 
 export default function JobSeekerProfile() {
-  const navigate = useNavigate();
-
-  const mary_dict = ["Độc thân", "Đã kết hôn"];
-  const gender_dict = ["male", "female"];
-  const { isLogin, user } = useSelector((state) => state.auth);
+  const { user } = useSelector((state) => state.auth);
   const { data: edu } = useGetItemProfileQuery({
     type: "education"
   });
@@ -268,523 +266,34 @@ export default function JobSeekerProfile() {
   // Main render với dữ liệu đã có
   return (
     <div>
-      {/* Modal cập nhật ảnh đại diện */}
-      <div
-        className="modal fade"
-        id="updateImage"
-        tabIndex={-1}
-        aria-labelledby="modalTitle"
-      >
-        <div className="modal-dialog modal-lg">
-          <div className="modal-content">
-            <div className="modal-header">
-              <h5 className="modal-title" id="modalTitle">
-                Cập nhật ảnh đại diện
-              </h5>
-              <button
-                type="button"
-                className="btn-close"
-                data-bs-dismiss="modal"
-                aria-label="Close"
-              />
-            </div>
-            <div className="modal-body">
-              <form>
-                <div className="mb-3 d-flex justify-content-center">
-                  <div className="col-md-6">
-                    <label htmlFor="fileInput" className="form-label">
-                      Chọn ảnh từ máy tính của bạn
-                    </label>
-                    <input
-                      accept="image/jpeg, image/png, image/gif" // Chỉ cho phép chọn ảnh
-                      id="fileInput"
-                      type="file"
-                      onChange={(e) => {
-                        setImage(e.target.files[0]);
-                      }}
-                    />
-                  </div>
-                </div>
-              </form>
-            </div>
-
-            <div className="modal-footer">
-              <button
-                type="button"
-                className="btn btn-secondary"
-                data-bs-dismiss="modal"
-              >
-                Hủy
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={handleUpdateImage}
-                disabled={isUpdatingImage} // bo sung the de khong bi click nhieu lan
-                data-bs-dismiss="modal"
-                aria-label="Close"
-              >
-                {isUpdatingImage ? "Đang cập nhật..." : "Cập nhật"}
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-      {/* End */}
-
-      <div
-        className="modal fade"
-        id="updateProfile"
-        tabIndex={-1}
-        aria-labelledby="modalTitle"
-      >
-        <div className="modal-dialog modal-lg">
-          <div className="modal-content">
-            <div className="modal-header">
-              <h5 className="modal-title" id="modalTitle">
-                Cập nhật thông tin
-              </h5>
-              <button
-                type="button"
-                className="btn-close"
-                data-bs-dismiss="modal"
-                aria-label="Close"
-              />
-            </div>
-            <div className="modal-body">
-              <form>
-                <div className="row mb-3">
-                  <div className="col-md-6">
-                    <label htmlFor="name" className="form-label">
-                      Họ và tên
-                    </label>
-                    <input
-                      type="text"
-                      id="name"
-                      name="name"
-                      placeholder="Họ và tên"
-                      className="form-control"
-                      required
-                      value={updateProfileData.full_name}
-                      onChange={(e) => {
-                        setUpdateProfileData({
-                          ...updateProfileData,
-                          full_name: e.target.value,
-                        });
-                      }}
-                      onBlur={handleBlurProfile}
-                    />
-                    {errorsProfile.name && (
-                      <div className="alert alert-danger mt-2">
-                        {errorsProfile.name}
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="col-md-6">
-                    <label htmlFor="title" className="form-label">
-                      Chức danh hiện tại
-                    </label>
-                    <input
-                      type="text"
-                      id="title"
-                      name="title"
-                      placeholder="Chức vụ"
-                      className="form-control"
-                      value={updateProfileData.title}
-                      onChange={(e) => {
-                        setUpdateProfileData({
-                          ...updateProfileData,
-                          title: e.target.value,
-                        });
-                      }}
-                      onBlur={handleBlurProfile}
-                    />
-                    {errorsProfile.title && (
-                      <div className="alert alert-danger mt-2">
-                        {errorsProfile.title}
-                      </div>
-                    )}
-                  </div>
-                </div>
-                <div className="row mb-3">
-                  <div className="col-md-6">
-                    <label htmlFor="expr" className="form-label">
-                      Số năm kinh nghiệm
-                    </label>
-                    <input
-                      type="number"
-                      min="0"
-                      step="1"
-                      className="form-control"
-                      id="expr"
-                      name="expr"
-                      placeholder="Nhập năm kinh nghiệm"
-                      value={
-                        updateProfileData.year_exp < 0
-                          ? 0
-                          : updateProfileData.year_exp
-                      }
-                      onChange={(e) =>
-                        setUpdateProfileData({
-                          ...updateProfileData,
-                          year_exp: e.target.value,
-                        })
-                      }
-                      onBlur={handleBlurProfile}
-                    />
-                    {errorsProfile.expr && (
-                      <div className="alert alert-danger mt-2">
-                        {errorsProfile.expr}
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="col-md-6">
-                    <label htmlFor="field" className="form-label">
-                      Cấp bậc hiện tại
-                    </label>
-                    <select
-                      className="form-select"
-                      id="field"
-                      value={
-                        updateProfileData.level_id
-                          ? updateProfileData.level_id
-                          : userInformation?.level_id
-                      }
-                      onChange={(e) =>
-                        setUpdateProfileData({
-                          ...updateProfileData,
-                          level_id: e.target.value,
-                        })
-                      }
-                    >
-                      {level?.map((option) => (
-                        <option value={option.level_id} key={option.level_id}>
-                          {option.level_name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                <div className="row mb-3">
-                  <div className="col-md-6">
-                    <label htmlFor="email" className="form-label">
-                      Email
-                    </label>
-                    <input
-                      type="text"
-                      id="email"
-                      placeholder="Email"
-                      className="form-control"
-                      value={userInformation.email}
-                      disabled
-                    />
-                  </div>
-
-                  <div className="col-md-6">
-                    <label htmlFor="phoneNumber" className="form-label">
-                      Số điện thoại
-                    </label>
-                    <input
-                      type="text"
-                      id="phoneNumber"
-                      placeholder="Số điện thoại"
-                      className="form-control"
-                      value={
-                        updateProfileData.phone_number
-                          ? updateProfileData.phone_number
-                          : userInformation?.phone_number
-                      }
-                      disabled
-                    />
-                  </div>
-                </div>
-                {/* bo sung them */}
-                <div className="row mb-3">
-                  <div className="col-md-6">
-                    <label htmlFor="birthday" className="form-label">
-                      Ngày sinh
-                    </label>
-                    <input
-                      value={updateProfileData.birthday || ""}
-                      type="date"
-                      className="form-control"
-                      id="birthday"
-                      placeholder="Nhập ngày tháng năm sinh"
-                      min="1960-01-01"
-                      onChange={(e) => {
-                        console.log("Selected birthday:", e.target.value);
-                        setUpdateProfileData({
-                          ...updateProfileData,
-                          birthday: e.target.value,
-                        });
-                      }}
-                    />
-                  </div>
-
-                  <div className="col-md-6">
-                    <label htmlFor="field" className="form-label">
-                      Giới tính
-                    </label>
-                    <select
-                      className="form-select"
-                      id="field"
-                      value={
-                        updateProfileData.gender
-                          ? updateProfileData.gender
-                          : userInformation?.gender
-                      }
-                      onChange={(e) =>
-                        setUpdateProfileData({
-                          ...updateProfileData,
-                          gender: e.target.value,
-                        })
-                      }
-                    >
-                      {gender_dict?.map((option) => (
-                        <option value={option} key={option}>
-                          {option}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-                <div className="row mb-3">
-                  <div className="col-md-6">
-                    <label htmlFor="field" className="form-label">
-                      Ngành nghề hiện tại
-                    </label>
-                    <select
-                      className="form-select"
-                      id="field_job_function"
-                      value={
-                        updateProfileData.job_function_id
-                          ? updateProfileData.job_function_id
-                          : userInformation?.job_function_id
-                      }
-                      onChange={(e) =>
-                        setUpdateProfileData({
-                          ...updateProfileData,
-                          job_function_id: e.target.value,
-                        })
-                      }
-                    >
-                      {job_function?.map((option) => (
-                        <option
-                          value={option.job_function_id}
-                          key={option.job_function_id}
-                        >
-                          {option.job_function_name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="col-md-6">
-                    <label htmlFor="field" className="form-label">
-                      Quốc tịch
-                    </label>
-                    <select
-                      className="form-select"
-                      id="field_nation"
-                      value={
-                        updateProfileData.nationality_id
-                          ? updateProfileData.nationality_id
-                          : userInformation?.nationality_id
-                      }
-                      onChange={(e) =>
-                        setUpdateProfileData({
-                          ...updateProfileData,
-                          nationality_id: e.target.value,
-                        })
-                      }
-                    >
-                      {nation?.map((option) => (
-                        <option value={option.nation_id} key={option.nation_id}>
-                          {option.nation_name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-                {/* ket thuc bo sung */}
-                <div className="row mb-3">
-                  <div className="col-md-8">
-                    <label htmlFor="address" className="form-label">
-                      Địa chỉ liên lạc
-                    </label>
-                    <input
-                      type="text"
-                      id="address"
-                      name="address"
-                      placeholder="Địa chỉ liên lạc"
-                      className="form-control"
-                      value={updateProfileData.address}
-                      onChange={(e) => {
-                        setUpdateProfileData({
-                          ...updateProfileData,
-                          address: e.target.value,
-                        });
-                      }}
-                      onBlur={handleBlurProfile}
-                    />
-                  </div>
-                  <div className="col-md-4">
-                    <label htmlFor="field" className="form-label">
-                      Tình trạng hôn nhân
-                    </label>
-                    <select
-                      className="form-select"
-                      id="field_nation"
-                      value={
-                        updateProfileData?.marital_status
-                          ? updateProfileData?.marital_status
-                          : userInformation?.marital_status
-                      }
-                      onChange={(e) =>
-                        setUpdateProfileData({
-                          ...updateProfileData,
-                          marital_status: e.target.value,
-                        })
-                      }
-                    >
-                      {mary_dict?.map((option) => (
-                        <option value={option} key={option}>
-                          {option}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-              </form>
-            </div>
-
-            <div className="modal-footer">
-              <button
-                type="button"
-                className="btn btn-secondary"
-                data-bs-dismiss="modal"
-              >
-                Hủy
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={handleUpdateProfile}
-                disabled={isUpdatingJob || !validProfile}
-                data-bs-dismiss="modal"
-                aria-label="Close"
-              >
-                {isUpdatingJob ? "Đang cập nhật..." : "Cập nhật"}
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div
-        className="modal fade"
-        id="expectedJob"
-        tabIndex={-1}
-        aria-labelledby="modalTitle"
-      >
-        <div className="modal-dialog modal-lg">
-          <div className="modal-content">
-            <div className="modal-header">
-              <h5 className="modal-title" id="modalTitle">
-                Công việc mong muốn
-              </h5>
-              <button
-                type="button"
-                className="btn-close"
-                data-bs-dismiss="modal"
-                aria-label="Close"
-              />
-            </div>
-            <div className="modal-body">
-              <form>
-                <div className="row mb-3">
-                  <div className="col-md-6">
-                    <label htmlFor="city" className="form-label">
-                      Nơi làm việc
-                    </label>
-                    <select
-                      className="form-select"
-                      id="city"
-                      value={expectedJob.city_id}
-                      onChange={(e) =>
-                        setExpectedJob({
-                          ...expectedJob,
-                          city_id: e.target.value,
-                        })
-                      }
-                    >
-                      {city?.map((option) => (
-                        <option value={option.city_id} key={option.city_id}>
-                          {option.city_name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-                <div className="mb-3">
-                  <label htmlFor="expectedSalary" className="form-label">
-                    Mức lương mong muốn (VNĐ)
-                  </label>
-                  <input
-                    type="number"
-                    step="1000000"
-                    min="1000000"
-                    className="form-control"
-                    id="expectedSalary"
-                    name="expectedSalary"
-                    placeholder="Nhập mức lương mong muốn"
-                    value={
-                      expectedJob.salary_expect < 0
-                        ? 0
-                        : expectedJob.salary_expect
-                    }
-                    onChange={(e) =>
-                      setExpectedJob({
-                        ...expectedJob,
-                        salary_expect: e.target.value,
-                      })
-                    }
-                    onBlur={handleBlurExpectedJob}
-                  />
-                  {errorsExpectedJob.expectedSalary && (
-                    <div className="alert alert-danger mt-2">
-                      {errorsExpectedJob.expectedSalary}
-                    </div>
-                  )}
-                </div>
-              </form>
-            </div>
-
-            <div className="modal-footer">
-              <button
-                type="button"
-                className="btn btn-secondary"
-                data-bs-dismiss="modal"
-              >
-                Hủy
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={handleUpdateExpectedJob}
-                disabled={isUpdatingJob || !validExpectedJob}
-                data-bs-dismiss="modal"
-                aria-label="Close"
-              >
-                {isUpdatingJob ? "Đang cập nhật..." : "Cập nhật"}
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
+      <AvatarDialog
+        setImage={setImage}
+        handleUpdateImage={handleUpdateImage}
+        isUpdatingImage={isUpdatingImage}
+      />
+      <BasicProfileDialog
+        userInformation={userInformation}
+        updateProfileData={updateProfileData}
+        setUpdateProfileData={setUpdateProfileData}
+        handleBlurProfile={handleBlurProfile}
+        errorsProfile={errorsProfile}
+        level={level}
+        job_function={job_function}
+        nation={nation}
+        handleUpdateProfile={handleUpdateProfile}
+        isUpdatingJob={isUpdatingJob}
+        validProfile={validProfile}
+      />
+      <ExpectedJobDialog
+        expectedJob={expectedJob}
+        setExpectedJob={setExpectedJob}
+        city={city}
+        handleBlurExpectedJob={handleBlurExpectedJob}
+        errorsExpectedJob={errorsExpectedJob}
+        handleUpdateExpectedJob={handleUpdateExpectedJob}
+        isUpdatingJob={isUpdatingJob}
+        validExpectedJob={validExpectedJob}
+      />
 
       <div className="bg-light rounded-2 me-2 my-2 p-2">
         <div className="d-flex justify-content-start align-items-center mb-2">

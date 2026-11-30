@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from "react";
 import { toast } from "react-toastify";
-import { useDispatch, useSelector } from "react-redux";
 import {
   useAddItemProfileMutation,
   useDeleteItemProfileMutation,
@@ -12,7 +11,6 @@ import {
   useGetEducationQuery,
   useGetTagsQuery,
 } from "../../../redux_toolkit/CategoryApi.js";
-import formatDateToDDMMYYYY from "../../../utils/formatDate.js";
 import { validateField } from "../../../utils/validateField";
 import CareerTargetModal from "./cvModals/CareerTargetModal";
 import ExperienceModal from "./cvModals/ExperienceModal";
@@ -22,6 +20,14 @@ import SkillModal from "./cvModals/SkillModal";
 import LanguageModal from "./cvModals/LanguageModal";
 import CertificationModal from "./cvModals/CertificationModal";
 import ConfirmDeleteModal from "../../_component/ui/ConfirmDeleteModal";
+import ProfileCompletionSection from "./cvSections/ProfileCompletionSection";
+import CareerTargetSection from "./cvSections/CareerTargetSection";
+import ExperienceSection from "./cvSections/ExperienceSection";
+import EducationSection from "./cvSections/EducationSection";
+import ProjectSection from "./cvSections/ProjectSection";
+import SkillSection from "./cvSections/SkillSection";
+import LanguageSection from "./cvSections/LanguageSection";
+import CertificationSection from "./cvSections/CertificationSection";
 
 const formatDateForInput = (dateString) => {
   if (!dateString) return "";
@@ -42,8 +48,6 @@ const formatDateForInput = (dateString) => {
   }
 };
 export default function YourCVwithUs() {
-  const dispatch = useDispatch();
-  const { user } = useSelector((state) => state.auth);
   const { data: userInformation } = useGetItemProfileQuery({
     type: "Basic"
   });
@@ -67,9 +71,7 @@ export default function YourCVwithUs() {
   });
   const [addItemProfile] = useAddItemProfileMutation();
   const [deleteItemProfile] = useDeleteItemProfileMutation();
-  // const [updateProfileItem] = useUpdateItemProfileMutation();
-  const [updateItemProfile, { isLoading: isUpdatingJob }] =
-    useUpdateItemProfileMutation();
+  const [updateItemProfile] = useUpdateItemProfileMutation();
   const { data: edu } = useGetEducationQuery();
   const { data: tags } = useGetTagsQuery();
   const { data: lang } = useGetLanguagesQuery();
@@ -122,8 +124,6 @@ export default function YourCVwithUs() {
     certifications: "",
     month_: "",
   });
-
-  const [modalUpdateID, setModalUpdateID] = useState("");
 
   const [isAdd, setIsAdd] = useState(true);
 
@@ -555,6 +555,110 @@ export default function YourCVwithUs() {
     setValidCertification(allFieldsFilled && noErrors);
   }, [certification, errorsCertification]);
 
+  const prepareDelete = (type, data) => {
+    setDataDeleteModal({ type, data });
+  };
+
+  const prepareExperienceEdit = (exp) => {
+    setIsAdd(false);
+    setExperience({
+      ...experience,
+      profile_experience_id: exp.profile_experience_id,
+      exp_title: exp.exp_title,
+      exp_company: exp.exp_company,
+      exp_from: formatDateForInput(exp.exp_from),
+      exp_to: formatDateForInput(exp.exp_to),
+      exp_description: exp.exp_description,
+    });
+  };
+
+  const prepareExperienceAdd = () => {
+    setIsAdd(true);
+    setExperience({
+      profile_experience_id: "deCheckValidation",
+      exp_title: "",
+      exp_company: "",
+      exp_from: "",
+      exp_to: "",
+      exp_description: "",
+    });
+    setValidExperience(false);
+  };
+
+  const prepareEducationEdit = (edu) => {
+    setIsAdd(false);
+    setEducation({
+      ...education,
+      profile_education_id: edu.profile_education_id,
+      major: edu.major,
+      education_id: edu.education_id,
+      school: edu.school,
+      from_: formatDateForInput(edu.from_),
+      to_: formatDateForInput(edu.to_),
+    });
+  };
+
+  const prepareEducationAdd = () => {
+    setIsAdd(true);
+    setEducation({
+      profile_education_id: "deCheckValidation",
+      major: "",
+      school: "",
+      from_: "",
+      to_: "",
+      education_id: "1",
+    });
+  };
+
+  const prepareProjectEdit = (pro) => {
+    setIsAdd(false);
+    setProject({
+      ...project,
+      profile_project_id: pro.profile_project_id,
+      project_name: pro.project_name,
+      project_from: new Date(pro.project_from)
+        .toISOString()
+        .split("T")[0],
+      project_to: new Date(pro.project_to)
+        .toISOString()
+        .split("T")[0],
+      project_description: pro.project_description,
+    });
+  };
+
+  const prepareProjectAdd = () => {
+    setIsAdd(true);
+    setProject({
+      profile_project_id: "deCheckValidation",
+      project_name: "",
+      project_from: "",
+      project_to: "",
+      project_description: "",
+    });
+  };
+
+  const prepareCertificationEdit = (cer) => {
+    setIsAdd(false);
+    setCertification({
+      ...certification,
+      profile_certifications_id:
+        cer.profile_certifications_id,
+      certifications: cer.certifications,
+      month_: new Date(cer.month_)
+        .toISOString()
+        .split("T")[0],
+    });
+  };
+
+  const prepareCertificationAdd = () => {
+    setIsAdd(true);
+    setCertification({
+      profile_certifications_id: "deCheckValidation",
+      certifications: "",
+      month_: "",
+    });
+  };
+
   return (
     <div style={{ minHeight: 'auto', overflow: 'visible' }}>
       <CareerTargetModal
@@ -625,470 +729,47 @@ export default function YourCVwithUs() {
 
       <ConfirmDeleteModal id="confirmDeleteModal" onConfirm={handleDeleteProfileItem} />
 
-      <div
-        className="container rounded-2 me-2 my-2 p-4 card shadow-sm"
-        style={{ maxWidth: "90vw", margin: "0 auto" }}
-      >
-        <h5 className="fw-bold">Hoàn chỉnh hồ sơ</h5>
-        <div className="d-flex justify-content-between align-items-center mt-3">
-          <span
-            className={
-              userInformation?.percent_complete < 50
-                ? "text-danger fw-bold"
-                : "text-muted"
-            }
-          >
-            Cơ bản
-          </span>
-          <span
-            className={
-              userInformation?.percent_complete >= 50 &&
-              userInformation?.percent_complete < 80
-                ? "text-danger fw-bold"
-                : "text-muted"
-            }
-          >
-            Trung bình
-          </span>
-          <span
-            className={
-              userInformation?.percent_complete >= 80 &&
-              userInformation?.percent_complete < 99
-                ? "text-danger fw-bold"
-                : "text-muted"
-            }
-          >
-            Tương đối hoàn chỉnh
-          </span>
-          <span
-            className={
-              userInformation?.percent_complete >= 99
-                ? "text-danger fw-bold"
-                : "text-muted"
-            }
-          >
-            Hoàn chỉnh
-          </span>
-        </div>
-        <div className="progress">
-          <div
-            className="progress-bar"
-            role="progressbar"
-            style={{ width: `${userInformation.percent_complete}%` }}
-            aria-valuemin={0}
-            aria-valuemax={100}
-          >
-            {userInformation?.percent_complete}%
-          </div>
-        </div>
-      </div>
+      <ProfileCompletionSection userInformation={userInformation} />
 
-      <div className="container rounded-2 me-2 my-2 p-2 card shadow-sm">
-        <span className="d-flex justify-content-between">
-          <h5 className="fw-bold">Mục tiêu nghề nghiệp</h5>
-          <i
-            className="bi bi-pencil-square text-primary custom-hover"
-            data-bs-toggle="modal"
-            data-bs-target="#careerTarget"
-          ></i>
-        </span>
+      <CareerTargetSection userInformation={userInformation} />
 
-        <ul>
-          {userInformation?.career_target
-            ?.split("%00endl")
-            ?.map((item, index) => item && <li key={index}>{item}</li>)}
-        </ul>
-      </div>
+      <ExperienceSection
+        listExp={listExp}
+        onEdit={prepareExperienceEdit}
+        onDelete={(item) => prepareDelete("experience", { profile_experience_id: item.profile_experience_id })}
+        onAdd={prepareExperienceAdd}
+      />
 
-      <div className="container rounded-2 me-2 my-2 p-2 card shadow-sm">
-        <span className="">
-          <h5 className="fw-bold">Kinh nghiệm làm việc</h5>
-          <p className="fst-italic">
-            Mô tả kinh nghiệm làm việc của bạn càng chi tiết càng tốt
-          </p>
-          {listExp &&
-            listExp?.map((exp, index) => (
-              <div
-                className="bg-light rounded-2 me-2 my-2 p-2 mb-2 shadow-sm custom-hover-4"
-                key={index}
-              >
-                <div className="d-flex justify-content-between align-items-center rounded-2">
-                  <span className="col-md-3">{exp.exp_title}</span>
-                  <span className="col-md-3">{exp.exp_company}</span>
-                  <span className="col-md-3">
-                    {formatDateToDDMMYYYY(exp.exp_from)} đến{" "}
-                    {formatDateToDDMMYYYY(exp.exp_to)}
-                  </span>
+      <EducationSection
+        listEducation={listEducation}
+        onEdit={prepareEducationEdit}
+        onDelete={(item) => prepareDelete("education", { profile_education_id: item.profile_education_id })}
+        onAdd={prepareEducationAdd}
+      />
 
-                  <span className="text-primary text-decoration-none">
-                    <i
-                      className="bi bi-pencil-square me-2"
-                      data-bs-toggle="modal"
-                      data-bs-target="#addExperience"
-                      onClick={() => {
-                        setIsAdd(false);
-                        setExperience({
-                          ...experience,
-                          profile_experience_id: exp.profile_experience_id,
-                          exp_title: exp.exp_title,
-                          exp_company: exp.exp_company,
-                          exp_from: formatDateForInput(exp.exp_from), // Sử dụng formatDateForInput
-                          exp_to: formatDateForInput(exp.exp_to), // Sử dụng formatDateForInput
-                          exp_description: exp.exp_description,
-                        });
-                      }}
-                    ></i>
-                    <i
-                      className="bi bi-trash text-danger"
-                      data-bs-toggle="modal"
-                      data-bs-target="#confirmDeleteModal"
-                      onClick={() => {
-                        setDataDeleteModal({
-                          ...dataDeleteModal,
-                          type: "experience",
-                          data: {
-                            profile_experience_id: exp.profile_experience_id,
-                          },
-                        });
-                      }}
-                    ></i>
-                  </span>
-                </div>
-                <p>{exp.exp_description}</p>
-              </div>
-            ))}
-        </span>
+      <ProjectSection
+        listProject={listProject}
+        onEdit={prepareProjectEdit}
+        onDelete={(item) => prepareDelete("project", { profile_project_id: item.profile_project_id })}
+        onAdd={prepareProjectAdd}
+      />
 
-        <span
-          className="d-flex justify-content-start text-primary lh-lg fs-5 ms-5 custom-hover-2"
-          data-bs-toggle="modal"
-          data-bs-target="#addExperience"
-          onClick={() => {
-            setIsAdd(true);
-            setExperience({
-              profile_experience_id: "deCheckValidation",
-              exp_title: "",
-              exp_company: "",
-              exp_from: "",
-              exp_to: "",
-              exp_description: "",
-            });
-            // setModalUpdateID("");
-            setValidExperience(false);
-          }}
-        >
-          <i className="bi bi-plus-circle me-2"></i>
-          <p>Thêm kinh nghiệm làm việc</p>
-        </span>
-      </div>
+      <SkillSection
+        listSkill={listSkill}
+        onDelete={(item) => prepareDelete("skill", { skill_id: item.skill_id })}
+      />
 
-      <div className="container rounded-2 me-2 my-2 p-2 card shadow-sm">
-        <span className="">
-          <h5 className="fw-bold">Học vấn</h5>
-          {listEducation &&
-            listEducation?.map((edu, index) => (
-              <div
-                className="bg-light rounded-2 me-2 my-2 p-2 mb-2 shadow-sm custom-hover-4"
-                key={index}
-              >
-                <div className="d-flex justify-content-between align-items-center rounded-2">
-                  <span className="col-md-3">{edu.major}</span>
-                  <span className="col-md-2">{edu.education_title}</span>
-                  <span className="col-md-3">{edu.school}</span>
-                  <span className="col-md-3">
-                    {formatDateToDDMMYYYY(edu.from_)} đến{" "}
-                    {formatDateToDDMMYYYY(edu.to_)}
-                  </span>
-                  <span className="text-primary text-decoration-none">
-                    <i
-                      className="bi bi-pencil-square me-2"
-                      data-bs-toggle="modal"
-                      data-bs-target="#addEducation"
-                      onClick={() => {
-                        setIsAdd(false);
-                        setEducation({
-                          ...education,
-                          profile_education_id: edu.profile_education_id,
-                          major: edu.major,
-                          education_id: edu.education_id,
-                          school: edu.school,
-                          from_: formatDateForInput(edu.from_), // Sử dụng formatDateForInput
-                          to_: formatDateForInput(edu.to_), // Sử dụng formatDateForInput
-                        });
-                        // setModalUpdateID(2);
-                      }}
-                    ></i>
-                    <i
-                      className="bi bi-trash text-danger"
-                      data-bs-toggle="modal"
-                      data-bs-target="#confirmDeleteModal"
-                      onClick={() => {
-                        setDataDeleteModal({
-                          ...dataDeleteModal,
-                          type: "education",
-                          data: {
-                            profile_education_id: edu.profile_education_id,
-                          },
-                        });
-                      }}
-                    ></i>
-                  </span>
-                </div>
-              </div>
-            ))}
-        </span>
+      <LanguageSection
+        listLanguage={listLanguage}
+        onDelete={(item) => prepareDelete("language", { language_id: item.language_id })}
+      />
 
-        <span
-          className="d-flex justify-content-start text-primary lh-lg fs-5 ms-5 custom-hover-2"
-          data-bs-toggle="modal"
-          data-bs-target="#addEducation"
-          onClick={() => {
-            setIsAdd(true);
-            setEducation({
-              profile_education_id: "deCheckValidation",
-              major: "",
-              school: "",
-              from_: "",
-              to_: "",
-              education_id: "1",
-            });
-            setModalUpdateID("");
-          }}
-        >
-          <i className="bi bi-plus-circle me-2"></i>
-          <p>Thêm học vấn</p>
-        </span>
-      </div>
-
-      <div className="container rounded-2 me-2 my-2 p-2 card shadow-sm">
-        <span className="">
-          <h5 className="fw-bold">Dự án</h5>
-          <p className="fst-italic">Mô tả dự án để thu hút nhà tuyển dụng</p>
-          {listProject &&
-            listProject?.map((pro, index) => (
-              <div
-                className="bg-light rounded-2 me-2 my-2 p-2 mb-2 shadow-sm custom-hover-4"
-                key={index}
-              >
-                <div className="d-flex justify-content-between align-items-center rounded-2">
-                  <span className="col-md-3">{pro.project_name}</span>
-                  <span className="col-md-3"></span>
-                  <span className="col-md-3">
-                    {formatDateToDDMMYYYY(pro.project_from)} đến{" "}
-                    {formatDateToDDMMYYYY(pro.project_to)}
-                  </span>
-                  <span className="text-primary text-decoration-none">
-                    <i
-                      className="bi bi-pencil-square me-2"
-                      data-bs-toggle="modal"
-                      data-bs-target="#addProject"
-                      onClick={() => {
-                        setIsAdd(false);
-                        setProject({
-                          ...project,
-                          profile_project_id: pro.profile_project_id,
-                          project_name: pro.project_name,
-                          project_from: new Date(pro.project_from)
-                            .toISOString()
-                            .split("T")[0],
-                          project_to: new Date(pro.project_to)
-                            .toISOString()
-                            .split("T")[0],
-                          project_description: pro.project_description,
-                        });
-                      }}
-                    ></i>
-                    <i
-                      className="bi bi-trash text-danger"
-                      data-bs-toggle="modal"
-                      data-bs-target="#confirmDeleteModal"
-                      onClick={() => {
-                        setDataDeleteModal({
-                          ...dataDeleteModal,
-                          type: "project",
-                          data: {
-                            profile_project_id: pro.profile_project_id,
-                          },
-                        });
-                      }}
-                    ></i>
-                  </span>
-                </div>
-                <p>{pro.project_description}</p>
-              </div>
-            ))}
-        </span>
-
-        <span
-          className="d-flex justify-content-start text-primary lh-lg fs-5 ms-5 custom-hover-2"
-          data-bs-toggle="modal"
-          data-bs-target="#addProject"
-          onClick={() => {
-            setIsAdd(true);
-            setProject({
-              profile_project_id: "deCheckValidation",
-              project_name: "",
-              project_from: "",
-              project_to: "",
-              project_description: "",
-            });
-            setModalUpdateID("");
-          }}
-        >
-          <i className="bi bi-plus-circle me-2"></i>
-          <p>Thêm dự án</p>
-        </span>
-      </div>
-
-      <div className="container rounded-2 me-2 my-2 p-2 card shadow-sm">
-        <h5 className="fw-bold">Kỹ năng</h5>
-        <span className="d-flex">
-          {listSkill &&
-            listSkill?.map((skl, index) => (
-              <div key={index}>
-                <span
-                  key={skl.tag_id}
-                  className="badge bg-primary me-2 p-2 m-1"
-                  style={{ cursor: "pointer" }}
-                  data-bs-toggle="modal"
-                  data-bs-target="#confirmDeleteModal"
-                  onClick={() => {
-                    setDataDeleteModal({
-                      ...dataDeleteModal,
-                      type: "skill",
-                      data: {
-                        skill_id: skl.skill_id,
-                      },
-                    });
-                  }}
-                >
-                  {skl.tags_content} <span className="ms-1">&times;</span>
-                </span>
-              </div>
-            ))}
-        </span>
-
-        <span
-          className="d-flex justify-content-start text-primary lh-lg fs-5 ms-5 custom-hover-2"
-          data-bs-toggle="modal"
-          data-bs-target="#addSkill"
-        >
-          <i className="bi bi-plus-circle me-2"></i>
-          <p>Thêm kỹ năng</p>
-        </span>
-      </div>
-
-      <div className="container rounded-2 me-2 my-2 p-2 card shadow-sm">
-        <h5 className="fw-bold">Ngoại ngữ</h5>
-        <span className="d-flex">
-          {listLanguage &&
-            listLanguage?.map((lang, index) => (
-              <div key={index}>
-                <span
-                  key={lang.language_id}
-                  className="badge bg-primary me-2 p-2 m-1"
-                  style={{ cursor: "pointer" }}
-                  data-bs-toggle="modal"
-                  data-bs-target="#confirmDeleteModal"
-                  onClick={() => {
-                    setDataDeleteModal({
-                      ...dataDeleteModal,
-                      type: "language",
-                      data: {
-                        language_id: lang.language_id,
-                      },
-                    });
-                  }}
-                >
-                  {lang.metric_display} <span className="ms-1">&times;</span>
-                </span>
-              </div>
-            ))}
-        </span>
-
-        <span
-          className="d-flex justify-content-start text-primary lh-lg fs-5 ms-5 custom-hover-2"
-          data-bs-toggle="modal"
-          data-bs-target="#addLanguage"
-        >
-          <i className="bi bi-plus-circle me-2"></i>
-          <p>Thêm ngoại ngữ</p>
-        </span>
-      </div>
-
-      <div className="container rounded-2 me-2 my-2 p-2 card shadow-sm">
-        <span className="">
-          <h5 className="fw-bold">Chứng chỉ</h5>
-          {listCertification &&
-            listCertification?.map((cer, index) => (
-              <div
-                className="bg-light rounded-2 me-2 my-2 p-2 mb-2 shadow-sm custom-hover-4"
-                key={index}
-              >
-                <div className="d-flex justify-content-between align-items-center rounded-2">
-                  <span className="col-md-3">{cer.certifications || ""}</span>
-                  <span className="col-md-3"></span>
-                  <span className="col-md-3">
-                    {formatDateToDDMMYYYY(cer.month_)}
-                  </span>
-                  <span className="text-primary text-decoration-none">
-                    <i
-                      className="bi bi-pencil-square me-2"
-                      data-bs-toggle="modal"
-                      data-bs-target="#addCer"
-                      onClick={() => {
-                        setIsAdd(false);
-                        setCertification({
-                          ...certification,
-                          profile_certifications_id:
-                            cer.profile_certifications_id,
-                          certifications: cer.certifications,
-                          month_: new Date(cer.month_)
-                            .toISOString()
-                            .split("T")[0],
-                        });
-                        setModalUpdateID(6);
-                      }}
-                    ></i>
-                    <i
-                      className="bi bi-trash text-danger"
-                      data-bs-toggle="modal"
-                      data-bs-target="#confirmDeleteModal"
-                      onClick={() => {
-                        setDataDeleteModal({
-                          ...dataDeleteModal,
-                          type: "certification",
-                          data: {
-                            profile_certifications_id:
-                              cer.profile_certifications_id,
-                          },
-                        });
-                      }}
-                    ></i>
-                  </span>
-                </div>
-              </div>
-            ))}
-        </span>
-
-        <span
-          className="d-flex justify-content-start text-primary lh-lg fs-5 ms-5 custom-hover-2"
-          data-bs-toggle="modal"
-          data-bs-target="#addCer"
-          onClick={() => {
-            setIsAdd(true); // Thêm dòng này
-            setCertification({
-              profile_certifications_id: "deCheckValidation", // Thêm dòng này
-              certifications: "",
-              month_: "",
-            });
-            // setModalUpdateID(""); // Không cần thiết nếu bạn dùng isAdd
-          }}
-        >
-          <i className="bi bi-plus-circle me-2"></i>
-          <p>Thêm chứng chỉ</p>
-        </span>
-      </div>
+      <CertificationSection
+        listCertification={listCertification}
+        onEdit={prepareCertificationEdit}
+        onDelete={(item) => prepareDelete("certification", { profile_certifications_id: item.profile_certifications_id })}
+        onAdd={prepareCertificationAdd}
+      />
     </div>
   );
 }

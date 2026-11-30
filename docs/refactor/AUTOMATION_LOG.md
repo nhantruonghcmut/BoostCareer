@@ -23,7 +23,7 @@ The historical roadmap and handoff were checked against the clean `automation/bo
 - [x] Establish a service-free baseline for backend upload and frontend tests and build. Identify baseline warnings and gaps.
 - [x] Separate employer and jobseeker controllers by domain, preserving route import surfaces and handler behavior. Compare exports, route wiring and representative responses with mock-backed checks.
 - [x] Refactor public guest queries and AI controllers around their current domains. Verify list/detail payloads, pagination, AI fallback and error behavior using fixtures.
-- [ ] Extract jobseeker profile and CV form sections and employer company profile sections. Verify tab state, loading and mutation flows, including errors and cancellation.
+- [x] Extract jobseeker profile and CV form sections and employer company profile sections. Verify tab state, loading and mutation flows, including errors and cancellation.
 - [ ] Extract public job search and detail concerns. Verify filters, pagination, transitions and responsive behavior. Review database round trips using representative fixtures and change only measured, compatible operations.
 - [ ] Run backend and frontend suites, production build with a local API URL, and local regression checks for public, authenticated, cross-role and stored CV workflows. Record unresolved gaps before changing phase.
 
@@ -112,3 +112,26 @@ The largest remaining profile screens are jobseeker profile layout (`Profile/ind
 ### Planning pass 2
 
 Assign jobseeker profile layout/dialog modules and their tests to one agent and employer company profile modules/tests to another. The lead owns `yourCVwithUs.js` and new `cvSections/` paths, separately from the previous CV dialog extraction. Preserve JSX class names, IDs, callbacks and section order. Exercise real entry components with local mocked RTK hooks, including loading and error handling where present, tab/modal targets, and representative submissions, success and cancellation. Run all frontend tests and a production build with the loopback API URL, then compare the diff and known warnings. Existing dialog and section behavior issues become Phase 2 findings unless required to preserve the contract.
+
+### Intermediate validation
+
+- Company agent extracted three section components and their form hooks, keeping queries and mutation ownership in the route component. Four targeted tests passed.
+- Jobseeker agent extracted three dialogs through one feature-local frame and retained page state and tab routing. Five targeted tests and scoped ESLint passed.
+- Lead extracted eight built-in CV display sections, kept dialog state in the entry point and consolidated delete selection. Three targeted tests passed for experience reset and edit payload, skill and language delete selection, and cancel. Full frontend suite and loopback build started.
+- Phase 2 inventory additions include duplicate dialog IDs, labels and keyboard triggers on the jobseeker profile, premature modal dismissal, profile debug output, the employer controlled-input warning, and employer benefit pending flags after failures.
+
+### Checkpoint
+
+- Reviewed the profile markup, Bootstrap targets and preserved route entry points. The company page now owns queries and delegates its three sections to feature-local modules. The jobseeker layout owns data and mutations and delegates avatar, profile and expected-job dialogs. Built-in CV displays are isolated from mutation state, and unused CV state and subscriptions were removed after confirming they had no consumers.
+- `CI=true REACT_APP_API_URL=http://127.0.0.1:4000 npm test --prefix frontend -- --watchAll=false --runInBand --silent` passed 21/21 across six suites. `CI=false REACT_APP_API_URL=http://127.0.0.1:4000 npm run build --prefix frontend` passed with baseline warnings elsewhere. The lead repeated both after removing unused built-in CV state. `git diff --cached --check` passed. Backend source is identical to `786d187`.
+- The UI tests use real route entry components and mocked hooks, with Bootstrap target attributes and event delegation tested at the DOM level. Actual keyboard focus behavior requires a browser check in Phase 2. Continue with public search and detail under the plans below.
+
+## 2026-11-30 · Phase 1 · Public job search and detail
+
+### Planning pass 1
+
+The public job list (`WorkManagePage/index.js`, 711 lines) and detail (`WorkManagePage/workDetail.js`, 716 lines) mix visual sections with search/filter and recruiting workflows. The previous guest fixture tests establish paging and detail backend behavior, while frontend search/detail coverage is absent. Extract the filter and results/paging view from search and the related jobs and other appropriate display concerns from detail. Retain the current routes, hooks, filter/request shapes and mutation behavior. Audit DB round trips in employer job writes and jobseeker overview using source and synthetic counts before proposing changes. State lifetime, URL synchronization, locale-sensitive formatting and anonymous vs signed-in query behavior are the key risks.
+
+### Planning pass 2
+
+Assign the search entry and `search/` helpers to one agent, detail entry and `detail/` helpers to another, and the DB query review to a third read-only agent. Each screen owner can add focused local mocked tests in its own path. Keep UI markup, request parameters, navigation and role-safe interactions stable. Verify the filter apply/reset behavior, page changes and route transitions using React Testing Library with memory routing, and exercise detail content, loading or related results, and applying/saving where feasible. Use full suites and a loopback production build. Record the search list's unstable default derived jobs array and any other confirmed behavioral bugs for Phase 2. A batch SQL change requires proven row/order/transaction compatibility and measured query savings, with a separate plan if justified.
