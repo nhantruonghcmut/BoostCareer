@@ -1,6 +1,12 @@
 import logger from "../../utils/logger.js";
 import db from "../../config/databaseConfig.js";
 
+const jobSortColumns = new Map([
+  ["date_post", "j.date_post"],
+  ["views", "j.views"],
+  ["salary_max", "j.salary_max"],
+]);
+
 export const queryGetListJobBySearch = async (searchData) => {
   try {
     const {
@@ -15,7 +21,7 @@ export const queryGetListJobBySearch = async (searchData) => {
       require_experience = null,
       paging_size = 10,
       active_page = 1,
-      sort_by = "date_post",
+      sort_by,
       ...prop
     } = searchData;
 
@@ -69,15 +75,21 @@ export const queryGetListJobBySearch = async (searchData) => {
         `;
     const conditions = [];
     const values = [];
+    const skillIds = (Array.isArray(skills) ? skills : [skills]).flatMap((value) => {
+      if (typeof value === "number") return [value];
+      if (typeof value !== "string") return [];
+      return value.split(",").map((id) => id.trim()).filter(Boolean);
+    });
+    if (skillIds.length > 0) {
+      const placeholders = skillIds.map(() => "?").join(", ");
+      query += ` JOIN
+        (SELECT DISTINCT js.job_id FROM job_require_skill js WHERE js.skill_id IN (${placeholders})) AS js ON j.job_id = js.job_id`;
+      values.push(...skillIds);
+    }
     if (title) {
       const title2 = `%${title}%`;
       conditions.push("j.title LIKE ?");
       values.push(title2);
-    }
-    if (skills) {
-      query += ` JOIN
-        (SELECT * FROM job_require_skill js WHERE js.skill_id IN (?)) AS js ON j.job_id = js.job_id`;
-      values.push(skills);
     }
     if (industry_id) {
       conditions.push("j.industry_id = ?");
@@ -134,7 +146,8 @@ export const queryGetListJobBySearch = async (searchData) => {
     if (conditions.length > 0) {
       query += " WHERE " + conditions.join(" AND ");
     }
-    query += ` ORDER BY ${sort_by} DESC
+    const sortColumn = jobSortColumns.get(sort_by) ?? "j.date_post";
+    query += ` ORDER BY ${sortColumn} DESC
     LIMIT ? OFFSET ?;`;
     values.push(Number(paging_size));
     values.push((Number(active_page) - 1) * Number(paging_size));

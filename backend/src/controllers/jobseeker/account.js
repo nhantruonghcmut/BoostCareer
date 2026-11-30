@@ -1,12 +1,10 @@
 import ApiError from "../../utils/ApiError.js";
 import bcrypt from "bcrypt";
-import logger from "../../utils/logger.js";
 import { queryChangePassword } from "../../models/jobseekerModels.js";
 
 export const changePassword = async (req, res, next) => {
   try {
     const jobseeker_id= req.user.id;
-    logger.debug("req.body", req.body);
     const { newPassword } = req.body;
 
     if (!jobseeker_id || !newPassword) {

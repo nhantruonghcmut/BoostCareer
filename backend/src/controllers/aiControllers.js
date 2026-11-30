@@ -50,7 +50,7 @@ const scorematchingCached = async (req, res, next) => {
     const lastUpdateProfile = getProfileLastUpdate(profile_data);
     const cache = await queryGetAIFeatureCache(profile_id, job_id);
     if (isCacheFresh(cache, lastUpdateProfile) && cache.scorematching !== null) {
-      return res.success(Number(cache.scorematching), "PhÃ¢n tÃ­ch thÃ nh cÃ´ng", 200);
+      return res.success(Number(cache.scorematching), "Phân tích thành công", 200);
     }
 
     const candidateText = formatCandidateTextOptimized(profile_data);
@@ -72,7 +72,7 @@ const scorematchingCached = async (req, res, next) => {
       scorematching: scorematchingValue,
     });
 
-    return res.success(scorematchingValue, "PhÃ¢n tÃ­ch thÃ nh cÃ´ng", 200);
+    return res.success(scorematchingValue, "Phân tích thành công", 200);
   } catch (error) {
     logger.error(error.message);
     return next(new ApiError("Error analyzing match", 500));
@@ -96,7 +96,7 @@ const analyzeProfileCached = async (req, res, next) => {
     const lastUpdateProfile = getProfileLastUpdate(profile_data);
     const cache = await queryGetAIFeatureCache(profile_id, job_id);
     if (isCacheFresh(cache, lastUpdateProfile) && hasCachedAnalysis(cache)) {
-      return res.success(getCachedAnalysis(cache), "PhÃ¢n tÃ­ch thÃ nh cÃ´ng", 200);
+      return res.success(getCachedAnalysis(cache), "Phân tích thành công", 200);
     }
 
     const candidateText = formatCandidateTextOptimized(profile_data);
@@ -112,7 +112,7 @@ const analyzeProfileCached = async (req, res, next) => {
       suggestions: analysis.suggestions,
     });
 
-    return res.success(analysis, "PhÃ¢n tÃ­ch thÃ nh cÃ´ng", 200);
+    return res.success(analysis, "Phân tích thành công", 200);
   } catch (error) {
     logger.error(error.message);
     return next(new ApiError("Error analyzing match", 500));

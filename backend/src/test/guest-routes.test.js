@@ -38,7 +38,7 @@ test("Public job search binds filters and returns the requested page", async (co
   const jobs = [{ job_id: 42, title: "Kỹ sư phần mềm", job_skills: [], total_count: 7 }];
   const query = context.mock.method(db, "query", async (sql, params) => {
     assert.match(sql, /j.title LIKE \? AND j.industry_id = \? AND j.date_expi >= NOW\(\)/);
-    assert.match(sql, /ORDER BY date_post DESC\s+LIMIT \? OFFSET \?/);
+    assert.match(sql, /ORDER BY j\.date_post DESC\s+LIMIT \? OFFSET \?/);
     assert.deepEqual(params, ["%Kỹ sư%", "4", 3, 3]);
     return [jobs];
   });
@@ -56,6 +56,36 @@ test("Public job search binds filters and returns the requested page", async (co
 
   assert.equal(query.mock.callCount(), 1);
 });
+
+test("Public job search accepts only the shipped sort choices", async (context) => {
+  const query = context.mock.method(db, "query", async () => [[]]);
+  for (const sort of ["date_post", "views", "salary_max", "title"]) {
+    await request(app).get("/api/guest/jobs").query({ sort_by: sort }).expect(200);
+  }
+  const orderBy = query.mock.calls.map(({ arguments: [sql] }) => sql.match(/ORDER BY ([\w.]+) DESC/)?.[1]);
+  assert.deepEqual(orderBy, ["j.date_post", "j.views", "j.salary_max", "j.date_post"]);
+});
+
+for (const [skillsQuery, skillIds] of [
+  ["skills=8", ["8"]],
+  ["skills=8%2C12", ["8", "12"]],
+  ["skills=8&skills=12", ["8", "12"]],
+  ["skills=", []],
+]) {
+  test(`Public job search binds skills before the title for ${skillsQuery}`, async (context) => {
+    const query = context.mock.method(db, "query", async (sql, params) => {
+      const skillClause = sql.match(/WHERE js\.skill_id IN \(([^)]+)\)/)?.[1];
+      assert.equal(skillClause, skillIds.length ? skillIds.map(() => "?").join(", ") : undefined);
+      if (skillIds.length) assert.match(sql, /SELECT DISTINCT js\.job_id FROM job_require_skill js/);
+      assert.match(sql, /j\.title LIKE \? AND j\.date_expi >= NOW\(\)/);
+      assert.deepEqual(params, [...skillIds, "%Kỹ sư%", 10, 0]);
+      return [[]];
+    });
+
+    await request(app).get(`/api/guest/jobs?${skillsQuery}`).query({ title: "Kỹ sư" }).expect(200);
+    assert.equal(query.mock.callCount(), 1);
+  });
+}
 
 test("Public company search returns an empty page with the existing envelope", async (context) => {
   const query = context.mock.method(db, "query", async (sql, params) => {

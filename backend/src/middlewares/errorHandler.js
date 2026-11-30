@@ -62,20 +62,18 @@ const errorHandler = (err, req, res, next) => {
 };
 
 // Helper để loại bỏ dữ liệu nhạy cảm
+const sensitiveFields = new Set([
+  'password', 'password_', 'newpassword', 'token', 'accesstoken', 'refreshtoken', 'credit_card', 'cvv',
+]);
+
 function sanitizeRequestBody(body) {
-  if (!body) return undefined;
-  
-  const sanitized = { ...body };
-  
-  // Loại bỏ các field nhạy cảm
-  const sensitiveFields = ['password', 'password_', 'token', 'credit_card', 'cvv'];
-  sensitiveFields.forEach(field => {
-    if (sanitized[field]) {
-      sanitized[field] = '******';
-    }
-  });
-  
-  return sanitized;
+  if (!body || typeof body !== 'object') return body;
+  if (Array.isArray(body)) return body.map(sanitizeRequestBody);
+
+  return Object.fromEntries(Object.entries(body).map(([key, value]) => [
+    key,
+    sensitiveFields.has(key.toLowerCase()) ? '******' : sanitizeRequestBody(value),
+  ]));
 }
 
 export { errorConverter, errorHandler };

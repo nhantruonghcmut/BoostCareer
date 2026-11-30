@@ -55,7 +55,7 @@ const jobId = "42";
 const scorePath = "/api/AIservice/score-matching";
 const analysisPath = "/api/AIservice/analyze";
 const accessCookie = `accessToken=${jwt.sign({ role: 3, id: profileId }, accessSecret)}`;
-const successMessage = "PhÃ¢n tÃ­ch thÃ nh cÃ´ng";
+const successMessage = "Phân tích thành công";
 const profileUpdate = new Date("2026-11-02T13:00:00.000Z");
 const profile = {
   title: "Ứng viên thử nghiệm",

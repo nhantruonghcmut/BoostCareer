@@ -155,7 +155,7 @@ export const queryGetOverview = async (profile_id, days) => {
         FROM logs_employer_view_jobseeker
         WHERE jobseeker_id = ?;
       `,
-      [d0, d1, d0, d2, d0, d3, d0, d4, d0, d5, profile_id]
+      [profile_id]
     );
     const [totalSaved] = await db.query(
       `

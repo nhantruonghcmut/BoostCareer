@@ -169,3 +169,27 @@ Delegate backend route fixture expansion to an agent while the two frontend owne
 - The backend agent added six integration cases in `backend/src/test/recruiting-routes.test.js`. Lead reran `npm test --prefix backend`, which passed 31/31. Tests assert real bcrypt login and signed cookie reuse, cross-role authorization, saved legacy/encrypted references, private PDF/attachment headers and exact decrypted bytes. Unauthorized encrypted CV requests reach no storage calls.
 - The build, targeted browser checks, local health and shutdown smoke, and both suites meet the Phase 1 acceptance criteria. `git diff --cached --check` passed. Lockfiles still match `8da9930`. Successful MySQL readiness, live provider/storage integrations and real-data throughput were outside the local checks.
 - Phase 2 can start. Prioritize confirmed fixes within the existing recruiting workflows and repeat the end-to-end local gate before completion.
+
+## 2026-11-30 · Phase 2 · Confirmed workflow defects and control improvements
+
+### Prioritized audit findings
+
+1. Backend correctness and data minimization. Restrict public job sort to the three shipped choices, fix title/skill bind order and empty skill handling, correct the jobseeker overview total-view parameter, remove login and password-change credential debug payloads, and repair the garbled Vietnamese AI success message.
+2. Public recruiting. Gate private list/detail requests to jobseekers, keep URL-backed search controls synchronized, expose detail loading/error and related-job states, and give search filters and key detail controls accessible names. Keep public routes and authenticated apply/save behavior.
+3. Profile and company. Repair profile dialog label references, keyboard interaction and reliable save feedback, and fix the confirmed benefit pending and company phone warnings. Retain form and mutation contracts.
+4. Login and shared actions. Improve login form keyboard and error semantics, use unique login dialog labeling, remove unnecessary modal instances in the audited search/detail paths, and update the Vietnamese document metadata. Preserve copy, branding and existing registration/login paths. Audit employer jobs and candidate actions using fixtures, and fix concrete accessibility or workflow issues from that review.
+5. Re-run backend/frontend suites, loopback build and Chromium checks at desktop and narrow widths for public and authenticated flows. Check keyboard actions and visible focus. Record any remaining limits and distinguish backlog items outside the validated audit.
+
+### Planning pass 1
+
+Phase 1 completed at `85d68bd` with 31 backend and 31 frontend tests. The work log contains confirmed bugs from route fixtures, source audits and intercepted Chromium requests. Reproduce each fix with local data and target feature files only. Maintain menu links, CV permissions and stored references. Principal dependencies are route contracts, RTK Query skip and cache behavior, Bootstrap focus management and Redux auth thunk payloads. Risks include role gating regressions, changed defaults, duplicate IDs, click/submit regressions and async controls stuck in pending states.
+
+### Planning pass 2
+
+Give the backend defects and focused tests to one agent, search/detail and their feature-local controls/tests to a second, and jobseeker/company profile and their tests to a third. The lead owns login page/shared login control, Vietnamese document metadata and employer jobs/candidate audit. Coordinate any LoginModal prop use across the lead and search/detail owner. Preserve backend envelopes and allowed sorts, and restrict logged information to existing non-sensitive telemetry. Build and run all tests with synthetic data. Browser acceptance covers signed-out login and search/detail keyboard navigation at 1280 and 390 px, authenticated representative profile and employer screens, progress/error states, and absence of horizontal document scrolling with the test fixtures.
+
+### Backend checkpoint
+
+- Backend agent fixed the sort allowlist and parameter order for search, overview profile binding, credentials in auth/debug and error body diagnostics, and the Vietnamese AI success message. Tests cover the supported sort choices, scalar/comma/repeated skill values, missing filters, overview bind and auth log redaction. Lead made the skill join return distinct job IDs, so a job matching two selected skills counts and appears once, and extended the SQL assertion.
+- `npm test --prefix backend` passed 39/39 with synthetic fixtures. `git -c core.whitespace=cr-at-eol diff --cached --check` passed and preserves existing CRLF backend files. Routes, role gates, response envelopes and lockfiles are preserved. Search behavior is verified at the SQL and bind contract with stubs, with no live database performance claims.
+- The frontend fixes and browser exercise are the next checkpoint. Login form work also removed a frontend auth debug statement that printed the credential-bearing thunk action. Employer candidate review found a detail action reading an ID absent from the query payload. Employer job edit review found form fields retained defaults over stored working type and requirements. Both have local fixes and regression coverage in progress.

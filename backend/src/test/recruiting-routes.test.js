@@ -162,6 +162,7 @@ test("Login issues signed cookies that authorize subsequent recruiting requests"
   });
 
   const agent = request.agent(app);
+  const debug = context.mock.method(logger, "debug");
   const expectedUser = { ...employer, username: user.username, logo };
   const { headers } = await agent.post("/api/auth/login").send({
     params: { username: user.username, password },
@@ -195,6 +196,86 @@ test("Login issues signed cookies that authorize subsequent recruiting requests"
     message: "Unauthorized access",
   });
   assert.equal(query.mock.callCount(), 4);
+  assert.ok(!JSON.stringify(debug.mock.calls.map((call) => call.arguments)).includes(password));
+});
+
+test("Login and registration errors redact nested auth payloads", async (context) => {
+  const warning = context.mock.method(logger, "warn");
+  const debug = context.mock.method(logger, "debug");
+  const query = context.mock.method(db, "query", async () => [[]]);
+  const params = {
+    username: "synthetic-user",
+    password: "synthetic-plaintext-password",
+    tokens: [{ accessToken: "synthetic-access-token", refreshToken: "synthetic-refresh-token" }],
+  };
+  await request(app).post("/api/auth/login").send({ params }).expect(401);
+  await request(app).post("/api/auth/register").send({ params }).expect(400);
+  assert.equal(query.mock.callCount(), 1);
+  assert.equal(warning.mock.callCount(), 2);
+  for (const { arguments: [, details] } of warning.mock.calls) {
+    assert.deepEqual(details.body, {
+      params: {
+        username: params.username,
+        password: "******",
+        tokens: [{ accessToken: "******", refreshToken: "******" }],
+      },
+    });
+  }
+  assert.ok(!JSON.stringify(debug.mock.calls.map((call) => call.arguments)).includes(params.password));
+});
+
+test("A failed password change keeps the new password out of debug and error logs", async (context) => {
+  const newPassword = "synthetic-new-password";
+  const debug = context.mock.method(logger, "debug");
+  const error = context.mock.method(logger, "error");
+  const query = context.mock.method(db, "query", async (sql, [hash, userId]) => {
+    assert.match(sql, /^UPDATE user_ SET password_ = \? WHERE user_id = \?/);
+    assert.notEqual(hash, newPassword);
+    assert.equal(await bcrypt.compare(newPassword, hash), true);
+    assert.equal(userId, jobseeker.id);
+    return [{ affectedRows: 0 }];
+  });
+
+  await request(app).post("/api/jobseeker/change-password")
+    .set("Cookie", accessCookie(jobseeker)).send({ newPassword }).expect(500, {
+      success: false,
+      message: "Cập nhật mật khẩu thất bại",
+    });
+  assert.equal(query.mock.callCount(), 1);
+  assert.equal(error.mock.callCount(), 1);
+  assert.deepEqual(error.mock.calls[0].arguments[1].body, { newPassword: "******" });
+  assert.ok(!JSON.stringify(debug.mock.calls.map((call) => call.arguments)).includes(newPassword));
+});
+
+test("Jobseeker overview binds total views to the authenticated profile", async (context) => {
+  const days = ["01/11/2026", "02/11/2026", "03/11/2026", "04/11/2026", "05/11/2026"];
+  const chart = {
+    employer_invite_apply: [0, 0, 0, 0, 0],
+    employer_rate_jobseeker: [0, 0, 0, 0, 0],
+    employer_view_jobseeker: [1, 2, 2, 2, 3],
+    jobseeker_apply_job: [0, 1, 1, 1, 1],
+    jobseeker_follow_employer: [0, 0, 0, 0, 0],
+    jobseeker_save_job: [0, 0, 0, 1, 1],
+    jobseeker_view_job: [0, 0, 0, 0, 0],
+    jobseeker_rate_company: [0, 0, 0, 0, 0],
+  };
+  const rows = { ...chart, total_apply_job: 4, total_view_job: 8, total_save_job: 2, percent_complete: 60 };
+  const query = context.mock.method(db, "query", async (sql, params) => {
+    const field = sql.match(/\bAS ([\w_]+)/i)?.[1];
+    assert.ok(Object.hasOwn(rows, field));
+    if (field === "total_view_job") {
+      assert.match(sql, /FROM logs_employer_view_jobseeker\s+WHERE jobseeker_id = \?/i);
+      assert.deepEqual(params, [jobseeker.id]);
+    }
+    return [[{ [field]: rows[field] }]];
+  });
+  await request(app).post("/api/jobseeker/overview").set("Cookie", accessCookie(jobseeker))
+    .send({ days }).expect(200, {
+      success: true,
+      message: "Lấy thông tin tổng quan thành công",
+      data: { chart, totalApply: 4, totalViews: 8, totalSaved: 2, percent_complete: 60 },
+    });
+  assert.equal(query.mock.callCount(), 12);
 });
 
 function mockEncryptedCvLookup(context, user, active, filename) {
