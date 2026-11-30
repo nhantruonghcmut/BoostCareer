@@ -21,7 +21,7 @@ import ProjectModal from "./cvModals/ProjectModal";
 import SkillModal from "./cvModals/SkillModal";
 import LanguageModal from "./cvModals/LanguageModal";
 import CertificationModal from "./cvModals/CertificationModal";
-import DeleteProfileItemModal from "./cvModals/DeleteProfileItemModal";
+import ConfirmDeleteModal from "../../_component/ui/ConfirmDeleteModal";
 
 const formatDateForInput = (dateString) => {
   if (!dateString) return "";
@@ -623,9 +623,7 @@ export default function YourCVwithUs() {
         validCertification={validCertification}
       />
 
-      <DeleteProfileItemModal
-        handleDeleteProfileItem={handleDeleteProfileItem}
-      />
+      <ConfirmDeleteModal id="confirmDeleteModal" onConfirm={handleDeleteProfileItem} />
 
       <div
         className="container rounded-2 me-2 my-2 p-4 card shadow-sm"

@@ -1,3 +1,4 @@
+import ConfirmDeleteModal from "../../_component/ui/ConfirmDeleteModal";
 import React, { useState, useRef } from "react";
 import {
   useGetProfileCVQuery,
@@ -90,51 +91,7 @@ export default function YourCV() {
       />
       {/* End thẻ input cv */}
 
-      {/* Modal delete */}
-      <div
-        className="modal fade"
-        id="confirmDeleteCVModal"
-        tabIndex={-1}
-        // aria-hidden="true"
-      >
-        <div className="modal-dialog modal-dialog-centered modal-sm">
-          {" "}
-          {/* Căn giữa và nhỏ lại */}
-          <div className="modal-content">
-            <div className="modal-header">
-              <h5 className="modal-title" id="modalTitle">
-                Xác nhận xóa
-              </h5>
-              <button
-                type="button"
-                className="btn-close"
-                data-bs-dismiss="modal"
-                aria-label="Close"
-              />
-            </div>
-            <div className=" modal-body justify-content-center align-items-center modal-dialog-centered">
-              {/* Căn giữa hai nút */}
-              <button
-                type="button"
-                className="btn btn-secondary me-3"
-                data-bs-dismiss="modal"
-              >
-                Hủy
-              </button>
-              <button
-                type="button"
-                className="btn btn-danger"
-                onClick={handleDeleteCVItem}
-                data-bs-dismiss="modal"
-                aria-label="Close"
-              >
-                Xác nhận
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-      {/* End modal delete */}
+      <ConfirmDeleteModal id="confirmDeleteCVModal" onConfirm={handleDeleteCVItem} />
       <div className="container rounded-2 me-2 my-2 p-2 card shadow-sm">
         <h5 className="fw-bold">Hồ sơ đính kèm của bạn</h5>
         {dataCV && dataCV.length > 0 ? (
