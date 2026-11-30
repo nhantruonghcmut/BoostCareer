@@ -199,6 +199,50 @@ test("Login issues signed cookies that authorize subsequent recruiting requests"
   assert.ok(!JSON.stringify(debug.mock.calls.map((call) => call.arguments)).includes(password));
 });
 
+for (const recovery of ["only a refresh cookie", "an expired access cookie"]) {
+  test(`A recruiting request recovers with ${recovery}`, async (context) => {
+    const username = "synthetic-employer";
+    const refreshCookie = `refreshToken=${jwt.sign({ username }, refreshSecret)}`;
+    const job = { job_id: 42, employer_id: employer.id, title: "Kỹ sư phần mềm" };
+    const query = context.mock.method(db, "query", async (sql, params) => {
+      if (/FROM user_ WHERE username = \?/i.test(sql)) {
+        assert.deepEqual(params, [username]);
+        return [[{ user_id: employer.id, role_id: employer.role, username }]];
+      }
+      assert.match(sql, /where employer_id\s*=\s*\?/i);
+      assert.deepEqual(params, [employer.id]);
+      return [[job]];
+    });
+    const jobs = {
+      success: true,
+      message: "Lấy danh sách việc làm thành công",
+      data: { jobs: [job] },
+    };
+
+    let response;
+    if (recovery === "only a refresh cookie") {
+      response = await request(app).get(employerJobsPath).set("Cookie", refreshCookie).expect(200, jobs);
+    } else {
+      const expired = `accessToken=${jwt.sign(employer, accessSecret, { expiresIn: -1 })}`;
+      await request(app).get(employerJobsPath).set("Cookie", [expired, refreshCookie]).expect(401, {
+        errorCode: "TOKEN_EXPIRED",
+        message: "Access token đã hết hạn",
+      });
+      assert.equal(query.mock.callCount(), 0);
+      response = await request(app).post("/api/auth/refresh").set("Cookie", refreshCookie).expect(200);
+    }
+
+    const cookie = response.headers["set-cookie"].find((value) => value.startsWith("accessToken="));
+    assert.ok(cookie);
+    const access = cookie.split(";", 1)[0];
+    const claims = jwt.verify(access.slice("accessToken=".length), accessSecret);
+    assert.equal(claims.id, employer.id);
+    assert.equal(claims.role, employer.role);
+    await request(app).get(employerJobsPath).set("Cookie", access).expect(200, jobs);
+    assert.equal(query.mock.callCount(), recovery === "only a refresh cookie" ? 3 : 2);
+  });
+}
+
 test("Login and registration errors redact nested auth payloads", async (context) => {
   const warning = context.mock.method(logger, "warn");
   const debug = context.mock.method(logger, "debug");

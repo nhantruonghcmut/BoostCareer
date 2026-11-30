@@ -11,11 +11,12 @@ const queryWithCookies = fetchBaseQuery({
 
 export async function baseQueryWithAuth(args, api, extraOptions) {
   const result = await queryWithCookies(args, api, extraOptions);
-  if (result.error?.status !== 401) return result;
+  if (api.signal.aborted || result.error?.status !== 401) return result;
 
   const { errorCode, forceLogout } = result.error.data ?? {};
   if (errorCode === "TOKEN_EXPIRED") {
-    const refreshResult = await queryWithCookies("auth/refresh", api, extraOptions);
+    const refreshResult = await queryWithCookies({ url: "/api/auth/refresh", method: "POST" }, api, extraOptions);
+    if (api.signal.aborted) return result;
     if (refreshResult.data) return queryWithCookies(args, api, extraOptions);
     await api.dispatch(logout());
   } else if (errorCode === "TOKEN_MISSING" || errorCode === "AUTH_REQUIRED" || forceLogout === true) {

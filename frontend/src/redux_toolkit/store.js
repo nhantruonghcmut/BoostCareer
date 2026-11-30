@@ -1,4 +1,4 @@
-import { configureStore, combineReducers } from '@reduxjs/toolkit';
+import { configureStore, combineReducers, createListenerMiddleware } from '@reduxjs/toolkit';
 import storage from 'redux-persist/lib/storage';
 import { persistStore,persistReducer,FLUSH, REHYDRATE, PAUSE, PERSIST, PURGE, REGISTER } from 'redux-persist';
 
@@ -27,6 +27,22 @@ const rootReducer = combineReducers({
 
 const persistedReducer = persistReducer(persistConfig, rootReducer);
 
+const sessionListener = createListenerMiddleware();
+sessionListener.startListening({
+  predicate: (_action, currentState, previousState) => {
+    const current = currentState.auth.user;
+    const previous = previousState.auth.user;
+    return current?.id !== previous?.id || current?.role !== previous?.role;
+  },
+  effect: (_action, { dispatch }) => {
+    for (const api of [jobseekerApi, employerApi]) {
+      for (const request of dispatch(api.util.getRunningQueriesThunk())) request.abort();
+      for (const request of dispatch(api.util.getRunningMutationsThunk())) request.abort();
+      dispatch(api.util.resetApiState());
+    }
+  },
+});
+
 const store = configureStore({
   reducer: persistedReducer,
   middleware: (getDefaultMiddleware) =>
@@ -34,9 +50,9 @@ const store = configureStore({
       serializableCheck: {
         ignoredActions: [FLUSH, REHYDRATE, PAUSE, PERSIST, PURGE, REGISTER],
       },
-    }).concat(categoryApi.middleware, guestApi.middleware, jobseekerApi.middleware, 
-      employerApi.middleware,
-    ),
+    })
+      .prepend(sessionListener.middleware)
+      .concat(categoryApi.middleware, guestApi.middleware, jobseekerApi.middleware, employerApi.middleware),
 });
 setupListeners(store.dispatch);
 export const persistor = persistStore(store);

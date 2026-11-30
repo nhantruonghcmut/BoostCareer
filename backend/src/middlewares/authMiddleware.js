@@ -5,17 +5,15 @@ import logger from "../utils/logger.js";
 import { accessTokenCookie, clearAuthCookies } from "../config/cookieConfig.js";
 import { findUserByUsername } from "../models/authencationModels.js";
 
+const accessClaims = (user) => ({
+  id: user.user_id,
+  username: user.username,
+  role: user.role_id,
+  logo: user.logo || "",
+});
+
 export const generateAccessToken = (user) =>
-  jwt.sign(
-    {
-      id: user.user_id,
-      username: user.username,
-      role: user.role_id,
-      logo: user.logo || "",
-    },
-    env.jwt.accessSecret,
-    { expiresIn: env.jwt.accessExpires }
-  );
+  jwt.sign(accessClaims(user), env.jwt.accessSecret, { expiresIn: env.jwt.accessExpires });
 
 const unauthorized = (res, errorCode, message, forceLogout = false) =>
   res.status(401).json({ errorCode, message, ...(forceLogout ? { forceLogout: true } : {}) });
@@ -38,7 +36,7 @@ const verifyToken = async (req, res, next) => {
       }
 
       res.cookie("accessToken", generateAccessToken(user), accessTokenCookie());
-      req.user = user;
+      req.user = accessClaims(user);
       return next();
     } catch (refreshError) {
       logger.warn("Refresh token không hợp lệ", { message: refreshError.message });

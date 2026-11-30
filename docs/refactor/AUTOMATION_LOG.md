@@ -193,3 +193,24 @@ Give the backend defects and focused tests to one agent, search/detail and their
 - Backend agent fixed the sort allowlist and parameter order for search, overview profile binding, credentials in auth/debug and error body diagnostics, and the Vietnamese AI success message. Tests cover the supported sort choices, scalar/comma/repeated skill values, missing filters, overview bind and auth log redaction. Lead made the skill join return distinct job IDs, so a job matching two selected skills counts and appears once, and extended the SQL assertion.
 - `npm test --prefix backend` passed 39/39 with synthetic fixtures. `git -c core.whitespace=cr-at-eol diff --cached --check` passed and preserves existing CRLF backend files. Routes, role gates, response envelopes and lockfiles are preserved. Search behavior is verified at the SQL and bind contract with stubs, with no live database performance claims.
 - The frontend fixes and browser exercise are the next checkpoint. Login form work also removed a frontend auth debug statement that printed the credential-bearing thunk action. Employer candidate review found a detail action reading an ID absent from the query payload. Employer job edit review found form fields retained defaults over stored working type and requirements. Both have local fixes and regression coverage in progress.
+
+## 2026-11-30 · Phase 2 · Session recovery and private cache isolation
+
+### Planning pass 1
+
+The independent integration review found that the shared authenticated RTK base query requests the wrong refresh method and path, and the persisted store never clears private recruiting caches when the authenticated principal changes. Same-argument queries could otherwise show previous saved/applied, profile or AI data on a shared browser. Fix the normal auth/store entry points in `baseQueryWithAuth.js` and `store.js`, with tests. The backend refresh contract is POST `/api/auth/refresh` with cookies. Risks include changing guest caches, hydration behavior, retry recursion and in-flight results.
+
+### Planning pass 2
+
+The backend review agent owns the independent store/base query fixes and tests while the lead finishes frontend UI validation. Preserve current logout behavior on refresh failure and replay the original request once after successful refresh. Reset employer and jobseeker RTK cache state on principal changes, including force logout, and retain guest/category caches. Test refresh through a mocked fetch and auth changes on the real store without network. Re-run complete local suites and build before final browser verification.
+
+### Intermediate UI integration
+
+- Search/detail and profile/company owners completed their scoped fixes and tests. Lead added inline login errors with focus, unique dialog and field labels, retained keyboard access on shared bookmark and employer row actions, preserved stored edit selections and normalized the candidate detail ID. Independent Chromium review reproduced a registration backdrop leak, so the modal registration link now hides the dialog before navigation.
+- The first integrated frontend run passed 44/44 and built successfully. Chromium then found focus could leave a failed login dialog, and an employer edit with missing optional requirements could throw on opening. Lead fixed both and added a null-field regression. The final integrated build, all suites and Chromium rerun are in progress.
+
+### Session checkpoint
+
+- Session agent corrected RTK refresh to cookie-authenticated POST `/api/auth/refresh`, replays the original request once after success, and ignores obsolete responses after abort. Backend refresh-only requests now receive canonical token claims in the same protected request.
+- The store aborts and resets the private employer and jobseeker caches when ID or role changes, including logout. Guest/category cache entries survive and no reset occurs for same-principal updates.
+- Lead reviewed the session diff. `npm test --prefix backend` passed 41/41. The full frontend suite passed 52/52 including seven new mocked refresh and store tests. Production build passed. `git -c core.whitespace=cr-at-eol diff --cached --check` passed. No live service or credential use. Final UI checkpoint is awaiting the Chromium workflow gate.
