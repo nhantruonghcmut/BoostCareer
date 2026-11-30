@@ -1,7 +1,7 @@
 # BoostCareer automation work log
 
 Status: ACTIVE
-Phase: REFACTOR
+Phase: UI/UX
 
 ## Baseline and checkpoint
 
@@ -25,7 +25,7 @@ The historical roadmap and handoff were checked against the clean `automation/bo
 - [x] Refactor public guest queries and AI controllers around their current domains. Verify list/detail payloads, pagination, AI fallback and error behavior using fixtures.
 - [x] Extract jobseeker profile and CV form sections and employer company profile sections. Verify tab state, loading and mutation flows, including errors and cancellation.
 - [x] Extract public job search and detail concerns. Verify filters, pagination, transitions and responsive behavior. Review database round trips using representative fixtures and change only measured, compatible operations.
-- [ ] Run backend and frontend suites, production build with a local API URL, and local regression checks for public, authenticated, cross-role and stored CV workflows. Record unresolved gaps before changing phase.
+- [x] Run backend and frontend suites, production build with a local API URL, and local regression checks for public, authenticated, cross-role and stored CV workflows. Record unresolved gaps before changing phase.
 
 ### Phase 2 in priority order
 
@@ -162,3 +162,10 @@ Delegate backend route fixture expansion to an agent while the two frontend owne
 - Backend fixture agent mounted the real route aggregator and added synthetic login and stored encrypted CV cases. Targeted and full backend test runs pass, pending lead rerun at the complete gate.
 - A sanitized-environment boot of `node index.js` bound only to loopback. Real HTTP probes verified `/health` returns 200 and `/ready` returns the expected 503 when the synthetic loopback database port is closed. SIGTERM shutdown exited 0. Successful database readiness is outside this smoke check.
 - Playwright 1.58.2 and Chromium were installed into temporary caches for desktop and narrow viewport checks. Browser API requests are intercepted and non-loopback assets are blocked. No dependency declaration or lockfile changed.
+
+### Phase 1 completion checkpoint
+
+- Search and detail checkpoint `274734b` passed the frontend suite and loopback build. The same frontend source is included here.
+- The backend agent added six integration cases in `backend/src/test/recruiting-routes.test.js`. Lead reran `npm test --prefix backend`, which passed 31/31. Tests assert real bcrypt login and signed cookie reuse, cross-role authorization, saved legacy/encrypted references, private PDF/attachment headers and exact decrypted bytes. Unauthorized encrypted CV requests reach no storage calls.
+- The build, targeted browser checks, local health and shutdown smoke, and both suites meet the Phase 1 acceptance criteria. `git diff --cached --check` passed. Lockfiles still match `8da9930`. Successful MySQL readiness, live provider/storage integrations and real-data throughput were outside the local checks.
+- Phase 2 can start. Prioritize confirmed fixes within the existing recruiting workflows and repeat the end-to-end local gate before completion.
