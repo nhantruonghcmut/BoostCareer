@@ -1,0 +1,25 @@
+import ApiError from "../../utils/ApiError.js";
+import bcrypt from "bcrypt";
+import {
+  queryChangePassword,
+} from "../../models/employerModels.js";
+
+export const changePassword = async (req, res, next) => {
+  try {
+    const employer_id= req.user.id;
+    const { newPassword } = req.body;
+
+    if (!employer_id || !newPassword) {
+      return next(new ApiError("Thiếu thông tin công ty/ mật khẩu", 400));
+    }
+
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+    const result = await queryChangePassword(employer_id, hashedPassword);
+    if (!result) {
+      return next(new ApiError("Cập nhật mật khẩu thất bại", 500));
+    }
+    return res.success({ }, "Cập nhật mật khẩu thành công");
+  } catch (err) {
+    return next(new ApiError("Lỗi khi cập nhật mật khẩu", 500));
+  }
+}

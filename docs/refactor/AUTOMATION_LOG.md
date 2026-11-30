@@ -21,7 +21,7 @@ The historical roadmap and handoff were checked against the clean `automation/bo
 ### Phase 1 in priority order
 
 - [x] Establish a service-free baseline for backend upload and frontend tests and build. Identify baseline warnings and gaps.
-- [ ] Separate employer and jobseeker controllers by domain, preserving route import surfaces and handler behavior. Compare exports, route wiring and representative responses with mock-backed checks.
+- [x] Separate employer and jobseeker controllers by domain, preserving route import surfaces and handler behavior. Compare exports, route wiring and representative responses with mock-backed checks.
 - [ ] Refactor public guest queries and AI controllers around their current domains. Verify list/detail payloads, pagination, AI fallback and error behavior using fixtures.
 - [ ] Extract jobseeker profile and CV form sections and employer company profile sections. Verify tab state, loading and mutation flows, including errors and cancellation.
 - [ ] Extract public job search and detail concerns. Verify filters, pagination, transitions and responsive behavior. Review database round trips using representative fixtures and change only measured, compatible operations.
@@ -68,3 +68,18 @@ The domain SQL modules already landed in `1b58f56`. Current employer and jobseek
 ### Planning pass 2
 
 Assign employer controllers to one agent, jobseeker controllers to a second and local route regression tests to a third, with exclusive paths. Preserve every handler name and body, including existing imports through model facades, and confirm route and middleware files remain byte-identical. The lead will review relocated handlers against the parent commit, check syntax and run backend tests. Exercise permissions and representative successful response envelopes using synthetic JWTs and stubbed database calls. Keep all backend service integrations local or mocked. Acceptance requires unchanged exports and handlers, representative local route tests, and the previously observed frontend baseline.
+
+### Intermediate validation
+
+- Baseline checkpoint `0120012` landed before staging recruiting files.
+- Employer extraction compares equal to the parent for 28 handler bodies after normalizing EOLs and trailing whitespace. Facade export names also match.
+- Existing employer `getJobseekerCV` is exported, references an undefined legacy query and has no active route. Keep it on the audit inventory. Active stored CV behavior is covered separately.
+- The new route tests mount the real recruiting routers with existing authorization and response middleware. Database queries are mocked and object storage calls fail the test. The initial test attempt occurred during jobseeker extraction and hit a syntax error in an in-progress module. Re-run after the jobseeker changes settle.
+
+### Checkpoint
+
+- The employer and jobseeker agents extracted eight and seven domain modules respectively. Existing controller entry files explicitly re-export their original APIs. The route test agent added `backend/src/test/recruiting-routes.test.js`.
+- The lead compared all 28 employer and 27 jobseeker handler expressions with `0120012` using Babel parser positions, ignoring line endings and trailing whitespace. The expressions and facade export sets match. `git diff --exit-code 0120012 -- backend/src/routes backend/src/middlewares backend/src/models` confirmed that routing, middleware and models were unchanged.
+- After the jobseeker agent corrected three in-progress extraction boundaries, `node --check` passed for all backend source files. Backend `npm test` passed 14/14. The new tests cover missing credentials, cross-role denial in both directions, owner-scoped job rows, and preservation of encrypted and legacy stored CV references.
+- Frontend `CI=true REACT_APP_API_URL=http://127.0.0.1:4000 npm test -- --watchAll=false --runInBand --silent` passed 9/9. The prior build covers the same frontend source. No lockfiles changed.
+- The active route checks use one read per successful fixture and do not exercise live MySQL, storage or AI. Next work is the guest query and AI controller slice.
