@@ -117,8 +117,11 @@ const env = {
   },
 
   s3: {
-    region: str("AWS_REGION", { fallback: "" }),
-    bucket: str("AWS_BUCKET_NAME", { fallback: "" }),
+    region: str("S3_REGION", { fallback: str("AWS_REGION", { fallback: "" }) }),
+    bucket: str("S3_BUCKET", { fallback: str("AWS_BUCKET_NAME", { fallback: "" }) }),
+    endpoint: str("S3_ENDPOINT"),
+    forcePathStyle: bool("S3_FORCE_PATH_STYLE"),
+    cvEncryptionKey: str("S3_CV_ENCRYPTION_KEY", { fallback: "" }),
     accessKeyId: str("AWS_ACCESS_KEY_ID", { fallback: "" }),
     secretAccessKey: str("AWS_SECRET_ACCESS_KEY", { fallback: "" }),
   },
@@ -143,6 +146,10 @@ const env = {
 
 if (env.cookie.sameSite === "none" && !env.cookie.secure) {
   errors.push('COOKIE_SAMESITE="none" requires COOKIE_SECURE=true');
+}
+
+if (env.s3.endpoint && !/^[a-f0-9]{64}$/i.test(env.s3.cvEncryptionKey)) {
+  errors.push("S3_CV_ENCRYPTION_KEY must be a 32-byte hex key when S3_ENDPOINT is configured");
 }
 
 if (errors.length > 0) {

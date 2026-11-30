@@ -1,4 +1,5 @@
 import express from "express";
+import encryptedCvRoutes from "./encryptedCvRoutes.js";
 import authencationRoutes from "./authencationRoutes.js";
 import categoryRoutes from "./categoryRoutes.js";
 import jobseekerRoutes from "./jobseekerRoutes.js";
@@ -9,6 +10,7 @@ import AIRoutes from "./openAIRoutes.js";
 
 
 const routes = express();
+routes.use("/api/files/cv", encryptedCvRoutes);
 routes.use("/api/category", categoryRoutes);
 routes.use("/api/auth", authencationRoutes);
 routes.use("/api/jobseeker", jobseekerRoutes);

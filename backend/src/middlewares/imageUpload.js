@@ -4,6 +4,7 @@ import { PutObjectCommand, DeleteObjectCommand, GetObjectCommand } from "@aws-sd
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { v7 as uuidv7 } from "uuid";
 import s3 from "../config/s3Config.js";
+import { uploadEncryptedCv } from "../services/encryptedCvStorage.js";
 import env from "../config/env.js";
 import logger from "../utils/logger.js";
 import ApiError from "../utils/ApiError.js";
@@ -54,11 +55,23 @@ export const uploadCv = makeUploader({
 /** @deprecated Dùng uploadImage / uploadCv. Giữ lại để route cũ không vỡ. */
 export const upload = uploadImage;
 
-const publicUrl = (key) => `https://${env.s3.bucket}.s3.${env.s3.region}.amazonaws.com/${key}`;
+const publicUrl = (key) => {
+  if (env.s3.endpoint) {
+    const base = new URL(env.s3.endpoint);
+    if (env.s3.forcePathStyle) return `${base.origin}/${env.s3.bucket}/${key}`;
+    return `${base.protocol}//${env.s3.bucket}.${base.host}/${key}`;
+  }
+  return `https://${env.s3.bucket}.s3.${env.s3.region}.amazonaws.com/${key}`;
+};
 
 const normalizeKey = (fileKey) => {
   if (typeof fileKey === "string" && fileKey.startsWith("http")) {
-    return fileKey.split("/").slice(3).join("/");
+    const url = new URL(fileKey);
+    const objectPath = url.pathname.slice(1);
+    const pathPrefix = `${env.s3.bucket}/`;
+    return env.s3.endpoint && url.origin === new URL(env.s3.endpoint).origin && objectPath.startsWith(pathPrefix)
+      ? objectPath.slice(pathPrefix.length)
+      : objectPath;
   }
   return fileKey;
 };
@@ -70,7 +83,7 @@ const putObject = async ({ key, file, publicRead }) => {
       Key: key,
       Body: file.buffer,
       ContentType: file.mimetype || "application/octet-stream",
-      ...(publicRead ? { ACL: "public-read" } : {}),
+      ...(publicRead && !env.s3.endpoint ? { ACL: "public-read" } : {}),
     })
   );
 };
@@ -112,6 +125,8 @@ export const uploadImgToS3_employer = async (file, userId) => {
  * Mặc định false để không vỡ read-path cũ - bật sau khi hoàn tất Phase 1C.
  */
 export const uploadToS3CV = async (file, userId) => {
+  if (env.s3.endpoint) return uploadEncryptedCv(file);
+
   const safeName = (file.originalname || "cv").replace(/[^a-zA-Z0-9.\-]/g, "_").slice(-80);
   const key = `jobseeker/profile_cv/${userId}/${uuidv7()}_${safeName}`;
 

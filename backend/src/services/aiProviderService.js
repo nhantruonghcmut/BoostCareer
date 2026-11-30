@@ -11,7 +11,7 @@ const DEFAULT_EMBEDDING_MODELS = {
 
 const DEFAULT_CHAT_MODELS = {
   openai: "gpt-4",
-  gemini: "gemini-1.5-flash",
+  gemini: "gemini-3.1-flash-lite",
   openrouter: "openai/gpt-4o-mini",
 };
 
@@ -107,6 +107,23 @@ async function getOpenAICompatibleEmbedding(text, config) {
   return response.data?.[0]?.embedding;
 }
 
+async function postToGemini(method, model, body, apiKey) {
+  const timeout = Number(process.env.AI_PROVIDER_TIMEOUT_MS || 30000);
+  const deadline = Date.now() + timeout;
+  const url = `${GEMINI_BASE_URL}/${model}:${method}`;
+  const headers = { "x-goog-api-key": apiKey };
+
+  try {
+    return await axios.post(url, body, { headers, timeout });
+  } catch (error) {
+    if (![502, 503, 504].includes(error.response?.status) || deadline - Date.now() <= 500) {
+      throw error;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    return axios.post(url, body, { headers, timeout: Math.max(1, deadline - Date.now()) });
+  }
+}
+
 async function getGeminiEmbedding(text, config) {
   const model = normalizeGeminiModel(config.model);
   const body = {
@@ -121,14 +138,7 @@ async function getGeminiEmbedding(text, config) {
     body.outputDimensionality = outputDimensionality;
   }
 
-  const response = await axios.post(
-    `${GEMINI_BASE_URL}/${model}:embedContent`,
-    body,
-    {
-      params: { key: config.apiKey },
-      timeout: Number(process.env.AI_PROVIDER_TIMEOUT_MS || 30000),
-    }
-  );
+  const response = await postToGemini("embedContent", model, body, config.apiKey);
 
   return response.data?.embedding?.values;
 }
@@ -192,8 +202,9 @@ async function getOpenAICompatibleAnalysis(jobText, candidateText, config) {
 
 async function getGeminiAnalysis(jobText, candidateText, config) {
   const model = normalizeGeminiModel(config.model);
-  const response = await axios.post(
-    `${GEMINI_BASE_URL}/${model}:generateContent`,
+  const response = await postToGemini(
+    "generateContent",
+    model,
     {
       systemInstruction: {
         parts: [
@@ -214,13 +225,13 @@ async function getGeminiAnalysis(jobText, candidateText, config) {
         responseMimeType: "application/json",
       },
     },
-    {
-      params: { key: config.apiKey },
-      timeout: Number(process.env.AI_PROVIDER_TIMEOUT_MS || 30000),
-    }
+    config.apiKey
   );
 
-  return response.data?.candidates?.[0]?.content?.parts?.[0]?.text;
+  return response.data?.candidates?.[0]?.content?.parts
+    ?.filter((part) => !part.thought && typeof part.text === "string")
+    .map((part) => part.text)
+    .join("");
 }
 
 function parseJsonResponse(text) {

@@ -1,6 +1,5 @@
 import logger from "../utils/logger.js";
 import ApiError from "../utils/ApiError.js";
-import { OpenAI } from "openai";
 import {
   queryGetJobseekerDetail,
   queryGetJobDetailByUser,
@@ -11,76 +10,6 @@ import {
   analyzeProfileFit,
   getEmbedding as getProviderEmbedding,
 } from "../services/aiProviderService.js";
-
-
-async function getEmbedding(text) {
-  const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
-  const res = await openai.embeddings.create({
-    input: text,
-    model: "text-embedding-3-small",
-  });
-  return res.data[0].embedding;
-}
-
-async function getAnalysProfile(jobText,candidateText) {
-  const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
-    // const prompt = `
-    // You are a professional HR assistant. Analyze the following candidate profile compared to a job description.
-
-    // Your response should be in strict JSON format with three fields:
-    // - strengths: list of matched qualifications or skills.
-    // - weaknesses: list of missing or insufficient qualifications or skills.
-    // - suggestions: how the candidate can improve to be a better fit.
-
-    // Job Description:
-    // """
-    // ${jobText}
-    // """
-
-    // Candidate Profile:
-    // """
-    // ${candidateText}
-    // """
-    // `;
-  const prompt = `
-  Bạn là chuyên gia tuyển dụng nhân sự. Hãy phân tích hồ sơ ứng viên sau đây so với mô tả công việc.
-
-  Phản hồi của bạn phải ở định dạng JSON nghiêm ngặt với ba trường:
-    - strengths: danh sách các bằng cấp hoặc kỹ năng phù hợp, số năm kinh nghiệm (nếu đủ so với yêu cầu), học vấn (nếu cao hơn hoặc bằng yêu cầu).
-    - weaknesses: danh sách các bằng cấp hoặc kỹ năng còn thiếu hoặc không đủ, số năm kinh nghiệm (nếu không đủ so với yêu cầu), học vấn (nếu thấp hơn yêu cầu).
-    - suggestions: ứng viên có thể cải thiện như thế nào để phù hợp hơn.
-
-  Mô tả công việc:
-  """
-  ${jobText}
-  """
-  
-  Hồ sơ ứng viên
-  """
-  ${candidateText}
-  """
-  `;
-  const completion = await openai.chat.completions.create({
-    model: "gpt-4",
-    messages: [
-      {
-        role: "system",
-        content: "Bạn là chuyên gia tư vấn nghề nghiệp và trợ lý nhân sự, trả lời ngắn gọn, chính xác, bằng tiêng việt ",
-              // content: "Trả lời ngắn gọn, chính xác, luôn dùng JSON với 3 trường: strengths, weaknesses, suggestions"
-      },
-      {
-        role: "user",
-        content: prompt,
-      },
-    ],
-    temperature: 0.2,
-    max_tokens: 1024 // Giới hạn độ dài phản hồi
-  });
-
-  // Parse and return the JSON result
-  const text = completion.choices[0].message.content;
-  return text;
-}
 
 
 function cosineSimilarity(vecA, vecB) {
@@ -147,82 +76,6 @@ function cleanText(text) {
     .replace(/\s+/g, " ") // collapse whitespace
     .trim();
 }
-
-const scorematching = async (req, res, next) => {
-  try {
-    // const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
-    // logger.debug(req.query)
-    const { job_id } = req.query;
-    const profile_id= req.user.id;
-    if (!job_id || !profile_id) {
-      return next(new ApiError("Thiếu thông tin job_id hoặc profile_id", 400));
-    }
-    const profile_data = await queryGetJobseekerDetail(profile_id);
-    const job_data = await queryGetJobDetailByUser(job_id);
-    if (!profile_data || !job_data) {
-      return next(new ApiError("Không tìm thấy thông tin hồ sơ hoặc công việc", 404));
-    }
-    const candidateText = formatCandidateTextOptimized(profile_data);
-    const jobText = formatJobPostingTextForOptimalEmbedding(job_data);
-
-    const [embedCandidate, embedJob] = await Promise.all([
-      getEmbedding(candidateText),
-      getEmbedding(jobText),
-    ]);
-
-    const score = Math.round(cosineSimilarity(embedCandidate, embedJob)* 100,0) ;
-       
-    return res.success(score, "Phân tích thành công", 200);
-  } catch (error) {
-    logger.error(error.message);
-    return next(new ApiError("Error analyzing match", 500));
-  }
-};
-
-const analyzeProfile = async (req, res, next) => {
-  try {
-    // const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
-    const { job_id } = req.query;
-    const profile_id= req.user.id;
-    if (!job_id || !profile_id) {
-      return next(new ApiError("Thiếu thông tin job_id hoặc profile_id", 400));
-    }
-    const profile_data = await queryGetJobseekerDetail(profile_id);
-    const job_data = await queryGetJobDetailByUser(job_id);
-    if (!profile_data || !job_data) {
-      return next(new ApiError("Không tìm thấy thông tin hồ sơ hoặc công việc", 404));
-    }
-    const candidateText = formatCandidateTextOptimized(profile_data);
-    const jobText = formatJobPostingTextForOptimalEmbedding(job_data);
-    // logger.debug("Phân tích phản hồi từ AI:");
-    let analysis;
-
-    try {
-      const text = await getAnalysProfile(jobText, candidateText);
-      
-      analysis = JSON.parse(text);
-      
-      // Kiểm tra cấu trúc JSON trả về
-      if (!analysis.strengths || !analysis.weaknesses || !analysis.suggestions) {
-        logger.warn("API trả về thiếu trường JSON", analysis);
-        // Có thể điền giá trị mặc định cho các trường bị thiếu
-        analysis = {
-          strengths: analysis.strengths || [],
-          weaknesses: analysis.weaknesses || [],
-          suggestions: analysis.suggestions || []
-        };
-      }
-    } catch (jsonError) {
-      logger.error("Lỗi phân tích JSON:", jsonError.message);
-      return next(new ApiError("Lỗi khi phân tích phản hồi từ AI", 500));
-    }
-    
-    return res.success(analysis, "Phân tích thành công", 200);
-  } catch (error) {
-    logger.error(error.message);
-    return next(new ApiError("Error analyzing match", 500));
-  }
-};
 
 const scorematchingCached = async (req, res, next) => {
   try {

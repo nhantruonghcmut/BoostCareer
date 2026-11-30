@@ -20,7 +20,6 @@ export default function EmployeeDetail() {
     project_info = [],
     language_info = [],
     skill_info = [],
-    cv_link,
     ratingData,
     isSaved,
     ...basic
@@ -43,7 +42,6 @@ export default function EmployeeDetail() {
         project_info={project_info}
         language_info={language_info}
         skill_info={skill_info}
-        cv_link={cv_link}
         isSaved={isSaved}
         ratingData={ratingData}
       />

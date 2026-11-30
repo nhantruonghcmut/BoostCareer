@@ -211,7 +211,8 @@ export const queryGetJobseekerDetail = async (employer_id, jobseeker_id) => {
               (select * from profile_skill pski where js.jobseeker_id = pski.profile_id) pski2
               join catalog_tags ctag on pski2.skill_id=ctag.tag_id),JSON_ARRAY())) 
 		AS skill_info,
-      (COALESCE( (select profile_cv.cv_link from profile_cv where profile_cv.profile_id = js.jobseeker_id and isactive = 1), '')) AS cv_link,
+      COALESCE(active_cv.cv_link, '') AS cv_link,
+      active_cv.cv_name,
       (COALESCE( (select JSON_ARRAYAGG(
               JSON_OBJECT(
                   'language_id', plt.language_id,
@@ -226,7 +227,10 @@ export const queryGetJobseekerDetail = async (employer_id, jobseeker_id) => {
 		AS language_info         
       from user_jobseeker js
       join profile_jobseeker pjs on js.jobseeker_id = pjs.profile_id
-      join user_ u on js.jobseeker_id = u.user_id  
+      join user_ u on js.jobseeker_id = u.user_id
+      LEFT JOIN profile_cv active_cv ON active_cv.cv_id = (
+        SELECT MAX(cv_id) FROM profile_cv WHERE profile_id = js.jobseeker_id AND isactive = 1
+      )
       where js.jobseeker_id = ?;
       `,
       [jobseeker_id]

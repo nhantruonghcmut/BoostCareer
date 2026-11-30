@@ -104,7 +104,11 @@ export default function YourCV() {
                 <div className="d-flex flex-column">
                   <span>
                     <i className="bi bi-paperclip"></i>{" "}
-                    {item.cv_name || "Tên CV"}
+                    {item.cv_link ? (
+                      <a href={item.cv_link} target="_blank" rel="noreferrer">
+                        {item.cv_name || "Tên CV"}
+                      </a>
+                    ) : item.cv_name || "Tên CV"}
                   </span>
                   <span>Tải lên: {item.create_at || "Chưa có ngày"}</span>
                 </div>

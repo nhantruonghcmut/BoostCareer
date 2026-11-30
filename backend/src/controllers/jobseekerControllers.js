@@ -73,7 +73,7 @@ const updateJobseekerProfileImage = async (req, res, next) => {
     }
 
     try {
-      const imageUrl = await uploadImgToS3_jobseeker(req.file);
+      const imageUrl = await uploadImgToS3_jobseeker(req.file, id);
       const affectedRows = await queryUpdateJobseekerProfileImage(id, imageUrl);
       
       if (affectedRows === 0) {

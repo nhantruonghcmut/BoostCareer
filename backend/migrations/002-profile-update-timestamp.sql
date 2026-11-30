@@ -1,0 +1,1 @@
+ALTER TABLE profile_jobseeker ADD COLUMN update_at DATETIME(3) NULL DEFAULT NULL;
